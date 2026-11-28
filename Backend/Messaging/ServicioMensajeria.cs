@@ -30,7 +30,13 @@ public sealed class ServicioMensajeria : BackgroundService
         {
             try
             {
-                await _bus.IniciarAsync(_manejador.ProcesarAsync, ct);
+                _log.LogInformation("Sede {Sede}: conectando a RabbitMQ (intento {Intento}/{Max})...",
+                    _bus.SedeLocal, intento, IntentosMaximos);
+
+                // Cada intento tiene un límite de tiempo para que una conexión colgada no pase inadvertida.
+                using var limite = CancellationTokenSource.CreateLinkedTokenSource(ct);
+                limite.CancelAfter(TimeSpan.FromSeconds(10));
+                await _bus.IniciarAsync(_manejador.ProcesarAsync, limite.Token);
                 break;
             }
             catch (Exception ex) when (!ct.IsCancellationRequested)
