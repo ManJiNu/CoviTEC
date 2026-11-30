@@ -1,5 +1,5 @@
 
-class Grafo
+public class Grafo
 {
     public string[] vertices;
     public int[,] matrizAdyacencia;
@@ -68,23 +68,41 @@ class Grafo
         }
         return -1;
     }
+
     public void crearMatriz(Ruta[] rutas)
     {
-    matrizAdyacencia = new int[vertices.Length, vertices.Length];
-    
-    for(int i = 0; i < rutas.Length; i++)
+    // Se crea una matriz temporal para evitar guardar
+    // una matriz incompleta si ocurre un error
+    int[,] temporal = new int[vertices.Length, vertices.Length];
+
+    for (int i = 0; i < rutas.Length; i++)
+    {
+        int origen = buscarIndice(rutas[i].origen);
+        int destino = buscarIndice(rutas[i].destino);
+        int tiempo = rutas[i].tiempo;
+
+        // Comprueba que ambas ciudades existan
+        if (origen == -1 || destino == -1)
         {
-            int origen = buscarIndice(rutas[i].origen);
-            int destino = buscarIndice(rutas[i].destino);
-            int tiempo = rutas[i].tiempo;
-            if(origen == -1 || destino == -1)
-                {
-                Console.WriteLine("Error en ruta: " + rutas[i].CodigoRuta);
-                return;
-                }
-            matrizAdyacencia[origen,destino] = tiempo;
-            matrizAdyacencia[destino, origen] = tiempo;
+            throw new ArgumentException(
+                "Ciudad inexistente en la ruta: " + rutas[i].CodigoRuta);
         }
+
+        // Comprueba que el tiempo de la ruta sea valido
+        if (tiempo <= 0)
+        {
+            throw new ArgumentException(
+                "Tiempo invalido en la ruta: " + rutas[i].CodigoRuta);
+        }
+
+        // El grafo es no dirigido, por eso se guarda
+        // el tiempo en ambas direcciones
+        temporal[origen, destino] = tiempo;
+        temporal[destino, origen] = tiempo;
+    }
+
+    // Guarda la matriz una vez que todas las rutas son validas
+    matrizAdyacencia = temporal;
     }
 
     //Esta funcion permite imprimir la matriz de adyacencia
