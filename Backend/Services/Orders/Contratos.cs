@@ -43,8 +43,8 @@ public interface IRutas
     ResultadoRuta Verificar(string sedeOrigen, string destino);
 }
 
-/// <summary>Resultado de verificar una ruta. Motivo explica el rechazo cuando no es alcanzable.</summary>
-public sealed record ResultadoRuta(bool Alcanzable, int Minutos, string Motivo);
+/// <summary>Resultado de verificar una ruta. Motivo explica el rechazo cuando no es alcanzable; Destino es el nombre exacto de la ciudad en el grafo.</summary>
+public sealed record ResultadoRuta(bool Alcanzable, int Minutos, string Motivo, string Destino = "");
 
 /// <summary>Persona 1: estructuras de pedidos pendientes (cola) e historial.</summary>
 public interface IAlmacenPedidos

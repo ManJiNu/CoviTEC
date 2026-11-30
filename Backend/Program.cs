@@ -1,6 +1,8 @@
 using System.Text.Json.Serialization;
 using ConviTEC.Messaging;
 using ConviTEC.Provisional;
+using ConviTEC.Services.Delivery;
+using ConviTEC.Services.Sales;
 using ConviTEC.Services.Orders;
 
 // Punto de entrada compartido (todos los integrantes). Cada sede es una instancia de este programa:
@@ -27,11 +29,23 @@ builder.Services.AddSingleton<IBusMensajes>(new RabbitMqBus(opciones));
 builder.Services.AddSingleton<IInventarioLocal>(InventarioTemporal.ParaSede(opciones.SedeLocal));
 builder.Services.AddSingleton<IInventarioGlobal, GlobalTemporal>();
 builder.Services.AddSingleton<ICatalogo, CatalogoTemporal>();
-builder.Services.AddSingleton<IRutas, RutasTemporales>();
-builder.Services.AddSingleton<IAlmacenPedidos, AlmacenTemporal>();
+
+// Red de distribución real (grafo de Persona 2 + Dijkstra): lee Data/rutas.json.
+string? archivoRutas = builder.Configuration["Distribucion:ArchivoRutas"]
+                       ?? RedDistribucion.BuscarArchivoRutas(builder.Environment.ContentRootPath)
+                       ?? RedDistribucion.BuscarArchivoRutas(AppContext.BaseDirectory);
+if (archivoRutas == null)
+    throw new InvalidOperationException("No se encontró Data/rutas.json. Indique la ruta con --Distribucion:ArchivoRutas=<archivo>.");
+builder.Services.AddSingleton(new RedDistribucion(archivoRutas));
+builder.Services.AddSingleton<IRutas, RutasReales>();
+builder.Services.AddSingleton<AlmacenTemporal>();
+builder.Services.AddSingleton<IAlmacenPedidos>(sp => sp.GetRequiredService<AlmacenTemporal>());
+builder.Services.AddSingleton<IConsultaPedidos>(sp => sp.GetRequiredService<AlmacenTemporal>());
 
 builder.Services.AddSingleton<ManejadorSede>();
 builder.Services.AddSingleton<ServicioPedidos>();
+builder.Services.AddSingleton<ServicioEntregas>();
+builder.Services.AddSingleton<ServicioVentas>();
 builder.Services.AddHostedService<ServicioMensajeria>();
 
 builder.Services.ConfigureHttpJsonOptions(o => o.SerializerOptions.Converters.Add(new JsonStringEnumConverter()));
@@ -41,7 +55,14 @@ var app = builder.Build();
 // Se crea desde el inicio para que ya esté escuchando las respuestas de reserva.
 app.Services.GetRequiredService<ServicioPedidos>();
 
+// Frontend web de la sede: Backend/wwwroot (index.html, estilos.css, app.js).
+app.UseDefaultFiles();
+app.UseStaticFiles();
+
 app.MapGet("/health", () => "ok");
 app.MapPedidos();
+app.MapConsultas();
+app.MapEntregas();
+app.MapVentas();
 
 app.Run();

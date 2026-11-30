@@ -36,6 +36,9 @@ public sealed class Pedido
     public string[] SedesParticipantes { get; set; } = Array.Empty<string>();
     public int TiempoTrasladoMin { get; set; }
 
+    /// <summary>Momento en que se entregó el pedido; null mientras no se haya entregado.</summary>
+    public DateTime? FechaEntrega { get; set; }
+
     /// <summary>Razón del rechazo o cancelación (vacío si fue aceptado).</summary>
     public string Motivo { get; set; } = "";
 

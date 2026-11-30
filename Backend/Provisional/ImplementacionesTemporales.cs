@@ -177,7 +177,7 @@ public sealed class RutasTemporales : IRutas
 }
 
 /// <summary>Reemplaza a IAlmacenPedidos (Persona 1).</summary>
-public sealed class AlmacenTemporal : IAlmacenPedidos
+public sealed class AlmacenTemporal : IAlmacenPedidos, IConsultaPedidos
 {
     private readonly object _candado = new();
     private readonly ListaEnlazada<Pedido> _pendientes = new();
@@ -196,6 +196,18 @@ public sealed class AlmacenTemporal : IAlmacenPedidos
         lock (_candado)
         {
             _historial.AgregarAlFinal(pedido);
+        }
+    }
+
+    public bool MarcarEntregado(string idPedido, DateTime fechaEntrega)
+    {
+        lock (_candado)
+        {
+            if (!_pendientes.TryBuscar(p => p.Id == idPedido, out Pedido? pedido)) return false;
+            _pendientes.Eliminar(p => p.Id == idPedido);
+            pedido.Estado = EstadoPedido.Entregado;
+            pedido.FechaEntrega = fechaEntrega;
+            return true;
         }
     }
 

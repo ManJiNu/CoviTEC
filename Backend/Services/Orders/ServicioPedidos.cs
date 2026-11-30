@@ -91,6 +91,9 @@ public sealed class ServicioPedidos
             return Cerrar(pedido, EstadoPedido.Rechazado, motivo);
         }
 
+        // Se conserva el nombre exacto de la ciudad del grafo (sin importar tildes o mayúsculas al escribirlo).
+        if (!string.IsNullOrWhiteSpace(ruta.Destino)) pedido.Destino = ruta.Destino;
+
         // 3. Decidir de qué sede sale cada producto (primero la local, luego las demás)
         var orden = new ListaEnlazada<string>();
         orden.AgregarAlFinal(local);
