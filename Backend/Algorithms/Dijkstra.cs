@@ -10,6 +10,7 @@ public class Dijkstra
     private bool[] visitados;
     private int[] anteriores;
     private int cantidadVertices;
+    private bool calculado = false;
 
     // Constructor de la clase Dijkstra
     public Dijkstra(int[,] matrizAdyacencia)
@@ -102,6 +103,7 @@ public class Dijkstra
             throw new ArgumentOutOfRangeException(nameof(origen));
         }
 
+
         // Prepara los arreglos
         inicializar(origen);
 
@@ -123,12 +125,25 @@ public class Dijkstra
             // Actualiza las distancias de sus vecinos
             actualizarVecinos(actual);
         }
+        calculado = true;
     }
 
     // Devuelve la distancia minima hacia un destino
     // Se debe ejecutar calcularDijkstra primero
     public int obtenerDistancia(int destino)
     {
+        // Comprueba que el destino sea valido
+        if (destino < 0 || destino >= cantidadVertices)
+        {
+            throw new ArgumentOutOfRangeException(nameof(destino));
+        }
+        // Comprueba que Dijkstra haya sido ejecutado
+        if (!calculado)
+        {
+            throw new InvalidOperationException(
+                "Primero debe ejecutar calcularDijkstra.");
+        }
+
         return distancias[destino];
     }
 
@@ -136,13 +151,26 @@ public class Dijkstra
     // Se debe ejecutar calcularDijkstra primero
     public int[] obtenerCamino(int destino)
     {
+
+        // Comprueba que el destino sea valido
+        if (destino < 0 || destino >= cantidadVertices)
+        {
+            throw new ArgumentOutOfRangeException(nameof(destino));
+        }
+        // Comprueba que Dijkstra haya sido ejecutado
+        if (!calculado)
+        {
+            throw new InvalidOperationException(
+                "Primero debe ejecutar calcularDijkstra.");
+        }
+
         // Si el destino no es alcanzable,
         // devuelve un arreglo vacio
         if (distancias[destino] == int.MaxValue)
         {
             return new int[0];
         }
-
+        
         int cantidad = 0;
         int actual = destino;
 
