@@ -1,8 +1,8 @@
 
 class Grafo
 {
-    private string[] vertices;
-    private int[,] matrizAdyacencia;
+    public string[] vertices;
+    public int[,] matrizAdyacencia;
 
     public Grafo()
     {
@@ -111,6 +111,17 @@ class Grafo
             Console.WriteLine();
         }
     }
+    // Devuelve la matriz de adyacencia del grafo
+    public int[,] obtenerMatriz()
+    {
+        return matrizAdyacencia;
+    }
+
+    // Devuelve el arreglo de ciudades del grafo
+    public string[] obtenerVertices()
+    {
+        return vertices;
+    }
 }
 
 //Matriz de Adyacencia Inicial
@@ -145,3 +156,4 @@ class Grafo
     11 = Siquirres
     12 = Limón
 */
+
