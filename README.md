@@ -1,1 +1,124 @@
-"# CoviTEC" 
+# ConviTEC
+
+Sistema de distribución de productos con cuatro sedes independientes (Liberia, Alajuela, San José y Limón) que se comunican por paso de mensajes mediante RabbitMQ. Proyecto 2 de CE1103 Algoritmos y Estructuras de Datos I, TEC.
+
+## Requisitos
+
+| Herramienta | Versión | Para qué |
+| --- | --- | --- |
+| .NET SDK | 10.0 | Compilar y ejecutar el backend |
+| Docker Desktop | reciente (en Windows requiere WSL2) | Ejecutar RabbitMQ |
+| Git | cualquiera | Clonar el repositorio |
+
+## Estructura del repositorio
+
+```
+Backend/        API y lógica de cada sede (.NET 10, ASP.NET Core)
+  Messaging/    Mensajería: protocolo, bus RabbitMQ y bus en memoria
+  Services/     Registro de pedidos y manejo de reservas
+  DataStructures/  ListaEnlazada<T> y ArbolAvl<K,V> propios
+  Graphs/       Grafo de distribución
+  Provisional/  Implementaciones temporales, se eliminan al integrar
+Tests/          Pruebas xUnit
+Data/           Archivos de datos (rutas.json)
+Docs/           Documentación detallada
+```
+
+## Configuración
+
+1. Clonar y entrar al repositorio:
+   ```powershell
+   git clone https://github.com/ManJiNu/CoviTEC.git
+   cd CoviTEC
+   git checkout Development
+   ```
+2. Levantar RabbitMQ (una sola vez por computadora que lo aloje):
+   ```powershell
+   docker run -d --name rabbit -p 5672:5672 -p 15672:15672 rabbitmq:3-management
+   ```
+   Espere unos 30 segundos a que termine de arrancar (`docker logs rabbit --tail 5`). El panel de administración queda en http://localhost:15672 (usuario y clave `guest`, solo desde la misma computadora).
+3. Configuración de mensajería: la sección `Mensajeria` de `Backend/appsettings.json` trae valores por defecto. Para datos propios de una máquina (usuario, clave, host del broker) cree `Backend/appsettings.Local.json`, que Git ignora; no suba credenciales al repositorio.
+
+## Compilación
+
+```powershell
+dotnet build
+```
+
+## Ejecución
+
+Cada sede es una instancia distinta, con su código y su puerto. En una terminal por sede:
+
+```powershell
+dotnet run --project Backend -- --Mensajeria:SedeLocal=Alajuela --urls http://localhost:5001
+dotnet run --project Backend -- --Mensajeria:SedeLocal=SanJose  --urls http://localhost:5002
+dotnet run --project Backend -- --Mensajeria:SedeLocal=Liberia  --urls http://localhost:5003
+dotnet run --project Backend -- --Mensajeria:SedeLocal=Limon    --urls http://localhost:5004
+```
+
+Cada sede imprime `conectando a RabbitMQ` y luego `conectada`. Para verificar:
+
+```powershell
+Invoke-RestMethod http://localhost:5001/health
+Invoke-RestMethod http://localhost:5001/api/sede
+```
+
+### Registrar un pedido
+
+```powershell
+$cuerpo = '{"destino":"Cañas","lineas":[{"codigo":"A001","cantidad":7},{"codigo":"A002","cantidad":12}]}'
+Invoke-RestMethod -Method Post -Uri http://localhost:5001/api/pedidos -ContentType "application/json" -Body $cuerpo
+```
+
+Responde 200 si el pedido se acepta y 422 con el motivo si se rechaza o cancela.
+
+### Dos o más computadoras
+
+RabbitMQ corre en una sola máquina y las demás se conectan a ella por red local. Cree un usuario en el broker (`guest` no sirve desde otra máquina), abra el puerto 5672 en el firewall y arranque las sedes remotas con `--Mensajeria:Host=<IP del broker>`, `--Mensajeria:Usuario` y `--Mensajeria:Contrasena`. El procedimiento completo está en [Docs/Mensajeria-RabbitMQ.md](Docs/Mensajeria-RabbitMQ.md).
+
+## Pruebas
+
+```powershell
+dotnet test Tests/Tests.csproj
+```
+
+Las pruebas de integración con RabbitMQ real solo corren si RabbitMQ está encendido y se define la variable de entorno:
+
+```powershell
+$env:CONVITEC_RABBIT = "localhost"
+dotnet test Tests/Tests.csproj
+```
+
+## Mensajería entre sedes
+
+- Un exchange directo (`convitec.sedes`) y una cola por sede (`sede.<código>`).
+- Un pedido reserva unidades en cada sede participante; si una reserva falla o no responde en 10 s, se cancela el pedido completo y se liberan todas las reservas. Las reservas sin confirmar vencen a los 60 s.
+- Los cambios de inventario se publican a las demás sedes con cantidades absolutas.
+
+El diseño completo, con las alternativas evaluadas, está en el documento de diseño del proyecto.
+
+## Problemas frecuentes
+
+| Síntoma | Causa y solución |
+| --- | --- |
+| `connection refused` al conectar | RabbitMQ no está encendido: `docker start rabbit`. |
+| `connection.start was never received` | RabbitMQ aún está arrancando: espere unos segundos. |
+| `ACCESS_REFUSED` desde otra computadora | `guest` solo funciona en local: cree un usuario en el broker. |
+| El puerto ya está en uso | Cambie el valor de `--urls` o cierre la otra instancia. |
+
+## Pendiente de completar por el equipo
+
+- Persistencia en archivos locales de cada sede y recuperación al reiniciar.
+- Carga del grafo desde JSON y cálculo de rutas con Dijkstra.
+- Ventas, estadísticas y producto estrella.
+- Interfaz gráfica.
+- Diagrama UML de clases.
+
+## Integrantes
+
+| Integrante | Parte |
+| --- | --- |
+| Persona 1 (Alvaro Sojo) | Estructuras de datos, inventario y catálogo |
+| Persona 2 | Grafo, rutas y Dijkstra |
+| Persona 3 | Mensajería, pedidos y sedes |
+| Persona 4 | Interfaz gráfica |
