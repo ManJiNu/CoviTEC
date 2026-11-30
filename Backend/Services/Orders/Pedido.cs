@@ -58,23 +58,3 @@ public sealed class SolicitudPedido
 }
 
 public sealed record ResultadoPedido(bool Aceptado, string Motivo, Pedido Pedido);
-
-/// <summary>Utilidades sobre arreglos nativos (no se usan colecciones del lenguaje).</summary>
-internal static class Arreglos
-{
-    public static void Anexar<T>(ref T[] arreglo, T elemento)
-    {
-        Array.Resize(ref arreglo, arreglo.Length + 1);
-        arreglo[^1] = elemento;
-    }
-
-    public static void QuitarEn<T>(ref T[] arreglo, int indice)
-    {
-        var nuevo = new T[arreglo.Length - 1];
-        for (int k = 0, j = 0; k < arreglo.Length; k++)
-        {
-            if (k != indice) nuevo[j++] = arreglo[k];
-        }
-        arreglo = nuevo;
-    }
-}

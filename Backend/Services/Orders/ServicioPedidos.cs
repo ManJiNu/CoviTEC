@@ -1,3 +1,4 @@
+using ConviTEC.DataStructures;
 using ConviTEC.Messaging;
 
 namespace ConviTEC.Services.Orders;
@@ -15,7 +16,7 @@ public sealed class ServicioPedidos
     private sealed class PlanSede
     {
         public string Sede = "";
-        public LineaProducto[] Lineas = Array.Empty<LineaProducto>();
+        public ListaEnlazada<LineaProducto> Lineas = new();
     }
 
     private sealed class Espera
@@ -35,7 +36,7 @@ public sealed class ServicioPedidos
     private readonly OpcionesMensajeria _opciones;
 
     private readonly object _candadoEsperas = new();
-    private Espera[] _esperas = Array.Empty<Espera>();
+    private readonly ListaEnlazada<Espera> _esperas = new();
 
     public ServicioPedidos(
         IBusMensajes bus, ManejadorSede manejador, IInventarioLocal inventario, IInventarioGlobal global,
@@ -91,11 +92,12 @@ public sealed class ServicioPedidos
         }
 
         // 3. Decidir de qué sede sale cada producto (primero la local, luego las demás)
-        string[] orden = new[] { local };
-        foreach (string sede in _bus.OtrasSedes) Arreglos.Anexar(ref orden, sede);
+        var orden = new ListaEnlazada<string>();
+        orden.AgregarAlFinal(local);
+        foreach (string sede in _bus.OtrasSedes) orden.AgregarAlFinal(sede);
 
-        PlanSede[] plan = Array.Empty<PlanSede>();
-        ItemPedido[] items = Array.Empty<ItemPedido>();
+        var plan = new ListaEnlazada<PlanSede>();
+        var items = new ListaEnlazada<ItemPedido>();
 
         for (int i = 0; i < lineas.Length; i++)
         {
@@ -109,8 +111,8 @@ public sealed class ServicioPedidos
                 int tomar = Math.Min(faltan, disponible);
                 if (tomar <= 0) continue;
 
-                AgregarAlPlan(ref plan, sede, codigo, tomar);
-                Arreglos.Anexar(ref items, new ItemPedido
+                AgregarAlPlan(plan, sede, codigo, tomar);
+                items.AgregarAlFinal(new ItemPedido
                 {
                     Codigo = codigo, Cantidad = tomar, PrecioUnitario = precios[i], SedeOrigen = sede
                 });
@@ -122,32 +124,32 @@ public sealed class ServicioPedidos
                     $"Inventario insuficiente de {codigo}: faltan {faltan} unidades entre todas las sedes.");
         }
 
-        pedido.Items = items;
-        string[] participantes = Array.Empty<string>();
-        foreach (PlanSede p in plan) Arreglos.Anexar(ref participantes, p.Sede);
-        pedido.SedesParticipantes = participantes;
+        pedido.Items = items.ToArray();
+        var participantes = new ListaEnlazada<string>();
+        foreach (PlanSede p in plan) participantes.AgregarAlFinal(p.Sede);
+        pedido.SedesParticipantes = participantes.ToArray();
 
         // 4. Reservar: primero la sede local, luego las remotas
         foreach (PlanSede p in plan)
         {
             if (p.Sede != local) continue;
-            if (!_manejador.ReservarLocal(pedido.Id, p.Lineas, out string motivoLocal))
+            if (!_manejador.ReservarLocal(pedido.Id, p.Lineas.ToArray(), out string motivoLocal))
                 return Cerrar(pedido, EstadoPedido.Cancelado, motivoLocal);
         }
 
-        Espera[] esperas = Array.Empty<Espera>();
-        string[] remotas = Array.Empty<string>();
+        var esperas = new ListaEnlazada<Espera>();
+        var remotas = new ListaEnlazada<string>();
         foreach (PlanSede p in plan)
         {
             if (p.Sede == local) continue;
-            Arreglos.Anexar(ref remotas, p.Sede);
+            remotas.AgregarAlFinal(p.Sede);
 
             Espera espera = RegistrarEspera(pedido.Id, p.Sede);
-            Arreglos.Anexar(ref esperas, espera);
+            esperas.AgregarAlFinal(espera);
             try
             {
                 await _bus.EnviarAsync(Mensaje.Crear(TipoMensaje.SolicitudReserva, local, p.Sede, pedido.Id,
-                    new SolicitudReserva { Lineas = p.Lineas }), ct);
+                    new SolicitudReserva { Lineas = p.Lineas.ToArray() }), ct);
             }
             catch (Exception)
             {
@@ -159,10 +161,11 @@ public sealed class ServicioPedidos
         }
 
         string? fallo = null;
-        if (esperas.Length > 0)
+        if (esperas.Count > 0)
         {
-            Task[] tareas = new Task[esperas.Length];
-            for (int i = 0; i < esperas.Length; i++) tareas[i] = esperas[i].Fuente.Task;
+            Task[] tareas = new Task[esperas.Count];
+            int k = 0;
+            foreach (Espera espera in esperas) tareas[k++] = espera.Fuente.Task;
 
             try
             {
@@ -228,7 +231,7 @@ public sealed class ServicioPedidos
     private static LineaProducto[]? Consolidar(LineaProducto[] entrada, out string error)
     {
         error = "";
-        LineaProducto[] resultado = Array.Empty<LineaProducto>();
+        var resultado = new ListaEnlazada<LineaProducto>();
 
         foreach (LineaProducto linea in entrada)
         {
@@ -243,31 +246,27 @@ public sealed class ServicioPedidos
                 return null;
             }
 
-            bool encontrada = false;
-            foreach (LineaProducto existente in resultado)
-            {
-                if (existente.Codigo != linea.Codigo) continue;
+            string codigo = linea.Codigo.Trim();
+            if (resultado.TryBuscar(x => x.Codigo == codigo, out LineaProducto? existente))
                 existente.Cantidad += linea.Cantidad;
-                encontrada = true;
-                break;
-            }
-            if (!encontrada)
-                Arreglos.Anexar(ref resultado, new LineaProducto { Codigo = linea.Codigo.Trim(), Cantidad = linea.Cantidad });
+            else
+                resultado.AgregarAlFinal(new LineaProducto { Codigo = codigo, Cantidad = linea.Cantidad });
         }
-        return resultado;
+        return resultado.ToArray();
     }
 
-    private static void AgregarAlPlan(ref PlanSede[] plan, string sede, string codigo, int cantidad)
+    private static void AgregarAlPlan(ListaEnlazada<PlanSede> plan, string sede, string codigo, int cantidad)
     {
-        foreach (PlanSede p in plan)
+        var linea = new LineaProducto { Codigo = codigo, Cantidad = cantidad };
+        if (plan.TryBuscar(p => p.Sede == sede, out PlanSede? existente))
         {
-            if (p.Sede != sede) continue;
-            Arreglos.Anexar(ref p.Lineas, new LineaProducto { Codigo = codigo, Cantidad = cantidad });
+            existente.Lineas.AgregarAlFinal(linea);
             return;
         }
+
         var nuevo = new PlanSede { Sede = sede };
-        Arreglos.Anexar(ref nuevo.Lineas, new LineaProducto { Codigo = codigo, Cantidad = cantidad });
-        Arreglos.Anexar(ref plan, nuevo);
+        nuevo.Lineas.AgregarAlFinal(linea);
+        plan.AgregarAlFinal(nuevo);
     }
 
     private async Task EnviarSeguroAsync(Mensaje mensaje)
@@ -285,7 +284,7 @@ public sealed class ServicioPedidos
     private Espera RegistrarEspera(string idPedido, string sede)
     {
         var espera = new Espera { IdPedido = idPedido, Sede = sede };
-        lock (_candadoEsperas) Arreglos.Anexar(ref _esperas, espera);
+        lock (_candadoEsperas) _esperas.AgregarAlFinal(espera);
         return espera;
     }
 
@@ -293,10 +292,7 @@ public sealed class ServicioPedidos
     {
         lock (_candadoEsperas)
         {
-            for (int i = _esperas.Length - 1; i >= 0; i--)
-            {
-                if (_esperas[i].IdPedido == idPedido) Arreglos.QuitarEn(ref _esperas, i);
-            }
+            while (_esperas.Eliminar(e => e.IdPedido == idPedido)) { }
         }
     }
 
@@ -305,13 +301,10 @@ public sealed class ServicioPedidos
         RespuestaReserva respuesta = mensaje.LeerContenido<RespuestaReserva>()
             ?? new RespuestaReserva { Exito = false, Motivo = "Respuesta vacía." };
 
-        Espera? destino = null;
+        Espera? destino;
         lock (_candadoEsperas)
         {
-            foreach (Espera e in _esperas)
-            {
-                if (e.IdPedido == mensaje.IdPedido && e.Sede == mensaje.Origen) { destino = e; break; }
-            }
+            _esperas.TryBuscar(e => e.IdPedido == mensaje.IdPedido && e.Sede == mensaje.Origen, out destino);
         }
         destino?.Fuente.TrySetResult(respuesta);
     }

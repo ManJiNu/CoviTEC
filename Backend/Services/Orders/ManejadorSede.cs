@@ -1,3 +1,4 @@
+using ConviTEC.DataStructures;
 using ConviTEC.Messaging;
 
 namespace ConviTEC.Services.Orders;
@@ -19,7 +20,7 @@ public sealed class ManejadorSede
     private readonly IInventarioGlobal _global;
     private readonly OpcionesMensajeria _opciones;
     private readonly object _candado = new();
-    private ReservaActiva[] _reservas = Array.Empty<ReservaActiva>();
+    private readonly ListaEnlazada<ReservaActiva> _reservas = new();
 
     public ManejadorSede(IBusMensajes bus, IInventarioLocal inventario, IInventarioGlobal global, OpcionesMensajeria opciones)
     {
@@ -74,7 +75,7 @@ public sealed class ManejadorSede
         lock (_candado)
         {
             motivo = "";
-            if (Buscar(idPedido) >= 0) return true;
+            if (ExisteReserva(idPedido)) return true;
 
             foreach (LineaProducto linea in lineas)
             {
@@ -86,7 +87,7 @@ public sealed class ManejadorSede
                 }
             }
 
-            Arreglos.Anexar(ref _reservas, new ReservaActiva { IdPedido = idPedido, FechaUtc = DateTime.UtcNow });
+            _reservas.AgregarAlFinal(new ReservaActiva { IdPedido = idPedido, FechaUtc = DateTime.UtcNow });
             return true;
         }
     }
@@ -96,9 +97,8 @@ public sealed class ManejadorSede
     {
         lock (_candado)
         {
-            int i = Buscar(idPedido);
-            if (i < 0) return; // ya confirmada, cancelada o expirada
-            Arreglos.QuitarEn(ref _reservas, i);
+            if (!ExisteReserva(idPedido)) return; // ya confirmada, cancelada o expirada
+            QuitarReserva(idPedido);
             if (!_inventario.ConfirmarReservas(idPedido)) return;
         }
         await PublicarInventarioPropioAsync(idPedido);
@@ -109,8 +109,7 @@ public sealed class ManejadorSede
         lock (_candado)
         {
             _inventario.LiberarReservas(idPedido);
-            int i = Buscar(idPedido);
-            if (i >= 0) Arreglos.QuitarEn(ref _reservas, i);
+            QuitarReserva(idPedido);
         }
     }
 
@@ -121,11 +120,11 @@ public sealed class ManejadorSede
         lock (_candado)
         {
             DateTime limite = DateTime.UtcNow.AddSeconds(-_opciones.ExpiracionReservaSegundos);
-            for (int i = _reservas.Length - 1; i >= 0; i--)
+            foreach (ReservaActiva reserva in _reservas.ToArray())
             {
-                if (_reservas[i].FechaUtc >= limite) continue;
-                _inventario.LiberarReservas(_reservas[i].IdPedido);
-                Arreglos.QuitarEn(ref _reservas, i);
+                if (reserva.FechaUtc >= limite) continue;
+                _inventario.LiberarReservas(reserva.IdPedido);
+                QuitarReserva(reserva.IdPedido);
                 liberadas++;
             }
         }
@@ -225,12 +224,7 @@ public sealed class ManejadorSede
         }
     }
 
-    private int Buscar(string idPedido)
-    {
-        for (int i = 0; i < _reservas.Length; i++)
-        {
-            if (_reservas[i].IdPedido == idPedido) return i;
-        }
-        return -1;
-    }
+    private bool ExisteReserva(string idPedido) => _reservas.Contiene(r => r.IdPedido == idPedido);
+
+    private void QuitarReserva(string idPedido) => _reservas.Eliminar(r => r.IdPedido == idPedido);
 }
