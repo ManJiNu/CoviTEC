@@ -1,3 +1,4 @@
+using ConviTEC.DataStructures;
 using ConviTEC.Messaging;
 using ConviTEC.Services.Orders;
 
@@ -13,9 +14,14 @@ public sealed class InventarioTemporal : IInventarioLocal
     private readonly object _candado = new();
     private readonly string[] _codigos = { "A001", "A002", "A003" };
     private readonly int[] _existencias;
-    private string[] _resPedido = Array.Empty<string>();
-    private string[] _resCodigo = Array.Empty<string>();
-    private int[] _resCantidad = Array.Empty<int>();
+    private readonly ListaEnlazada<Reserva> _reservas = new();
+
+    private sealed class Reserva
+    {
+        public string IdPedido = "";
+        public string Codigo = "";
+        public int Cantidad;
+    }
 
     private InventarioTemporal(int[] existencias)
     {
@@ -51,9 +57,7 @@ public sealed class InventarioTemporal : IInventarioLocal
         {
             int i = Indice(codigoProducto);
             if (i < 0 || _existencias[i] - Reservado(codigoProducto) < cantidad) return false;
-            Array.Resize(ref _resPedido, _resPedido.Length + 1); _resPedido[^1] = idPedido;
-            Array.Resize(ref _resCodigo, _resCodigo.Length + 1); _resCodigo[^1] = codigoProducto;
-            Array.Resize(ref _resCantidad, _resCantidad.Length + 1); _resCantidad[^1] = cantidad;
+            _reservas.AgregarAlFinal(new Reserva { IdPedido = idPedido, Codigo = codigoProducto, Cantidad = cantidad });
             return true;
         }
     }
@@ -67,11 +71,11 @@ public sealed class InventarioTemporal : IInventarioLocal
     {
         lock (_candado)
         {
-            for (int k = 0; k < _resPedido.Length; k++)
+            foreach (Reserva r in _reservas)
             {
-                if (_resPedido[k] != idPedido) continue;
-                int i = Indice(_resCodigo[k]);
-                if (i >= 0) _existencias[i] -= _resCantidad[k];
+                if (r.IdPedido != idPedido) continue;
+                int i = Indice(r.Codigo);
+                if (i >= 0) _existencias[i] -= r.Cantidad;
             }
             QuitarReservas(idPedido);
             return true;
@@ -98,21 +102,13 @@ public sealed class InventarioTemporal : IInventarioLocal
     private int Reservado(string codigo)
     {
         int total = 0;
-        for (int k = 0; k < _resCodigo.Length; k++) if (_resCodigo[k] == codigo) total += _resCantidad[k];
+        foreach (Reserva r in _reservas) if (r.Codigo == codigo) total += r.Cantidad;
         return total;
     }
 
     private void QuitarReservas(string idPedido)
     {
-        string[] p = Array.Empty<string>(); string[] c = Array.Empty<string>(); int[] n = Array.Empty<int>();
-        for (int k = 0; k < _resPedido.Length; k++)
-        {
-            if (_resPedido[k] == idPedido) continue;
-            Array.Resize(ref p, p.Length + 1); p[^1] = _resPedido[k];
-            Array.Resize(ref c, c.Length + 1); c[^1] = _resCodigo[k];
-            Array.Resize(ref n, n.Length + 1); n[^1] = _resCantidad[k];
-        }
-        _resPedido = p; _resCodigo = c; _resCantidad = n;
+        while (_reservas.Eliminar(r => r.IdPedido == idPedido)) { }
     }
 }
 
@@ -120,17 +116,21 @@ public sealed class InventarioTemporal : IInventarioLocal
 public sealed class GlobalTemporal : IInventarioGlobal
 {
     private readonly object _candado = new();
-    private string[] _sedes = Array.Empty<string>();
-    private string[] _codigos = Array.Empty<string>();
-    private int[] _cantidades = Array.Empty<int>();
+    private readonly ListaEnlazada<Entrada> _entradas = new();
+
+    private sealed class Entrada
+    {
+        public string Sede = "";
+        public string Codigo = "";
+        public int Cantidad;
+    }
 
     public int Existencia(string sede, string codigoProducto)
     {
         lock (_candado)
         {
-            for (int i = 0; i < _sedes.Length; i++)
-                if (_sedes[i] == sede && _codigos[i] == codigoProducto) return _cantidades[i];
-            return 0;
+            return _entradas.TryBuscar(e => e.Sede == sede && e.Codigo == codigoProducto, out Entrada? entrada)
+                ? entrada.Cantidad : 0;
         }
     }
 
@@ -138,15 +138,10 @@ public sealed class GlobalTemporal : IInventarioGlobal
     {
         lock (_candado)
         {
-            for (int i = 0; i < _sedes.Length; i++)
-            {
-                if (_sedes[i] != sede || _codigos[i] != codigoProducto) continue;
-                _cantidades[i] = cantidad;
-                return;
-            }
-            Array.Resize(ref _sedes, _sedes.Length + 1); _sedes[^1] = sede;
-            Array.Resize(ref _codigos, _codigos.Length + 1); _codigos[^1] = codigoProducto;
-            Array.Resize(ref _cantidades, _cantidades.Length + 1); _cantidades[^1] = cantidad;
+            if (_entradas.TryBuscar(e => e.Sede == sede && e.Codigo == codigoProducto, out Entrada? entrada))
+                entrada.Cantidad = cantidad;
+            else
+                _entradas.AgregarAlFinal(new Entrada { Sede = sede, Codigo = codigoProducto, Cantidad = cantidad });
         }
     }
 }
@@ -185,15 +180,14 @@ public sealed class RutasTemporales : IRutas
 public sealed class AlmacenTemporal : IAlmacenPedidos
 {
     private readonly object _candado = new();
-    private Pedido[] _pendientes = Array.Empty<Pedido>();
-    private Pedido[] _historial = Array.Empty<Pedido>();
+    private readonly ListaEnlazada<Pedido> _pendientes = new();
+    private readonly ListaEnlazada<Pedido> _historial = new();
 
     public void EncolarPendiente(Pedido pedido)
     {
         lock (_candado)
         {
-            Array.Resize(ref _pendientes, _pendientes.Length + 1);
-            _pendientes[^1] = pedido;
+            _pendientes.AgregarAlFinal(pedido);
         }
     }
 
@@ -201,18 +195,17 @@ public sealed class AlmacenTemporal : IAlmacenPedidos
     {
         lock (_candado)
         {
-            Array.Resize(ref _historial, _historial.Length + 1);
-            _historial[^1] = pedido;
+            _historial.AgregarAlFinal(pedido);
         }
     }
 
     public Pedido[] Pendientes()
     {
-        lock (_candado) return (Pedido[])_pendientes.Clone();
+        lock (_candado) return _pendientes.ToArray();
     }
 
     public Pedido[] Historial()
     {
-        lock (_candado) return (Pedido[])_historial.Clone();
+        lock (_candado) return _historial.ToArray();
     }
 }

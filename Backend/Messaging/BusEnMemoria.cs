@@ -1,15 +1,16 @@
+using ConviTEC.DataStructures;
+
 namespace ConviTEC.Messaging;
 
 /// <summary>Red simulada en memoria para pruebas y desarrollo sin RabbitMQ.</summary>
 public sealed class RedEnMemoria
 {
-    private BusEnMemoria[] _buses = Array.Empty<BusEnMemoria>();
+    private readonly ListaEnlazada<BusEnMemoria> _buses = new();
 
     public BusEnMemoria CrearBus(string sedeLocal, string[] todasLasSedes)
     {
         var bus = new BusEnMemoria(this, sedeLocal, todasLasSedes);
-        Array.Resize(ref _buses, _buses.Length + 1);
-        _buses[^1] = bus;
+        _buses.AgregarAlFinal(bus);
         return bus;
     }
 
@@ -45,14 +46,12 @@ public sealed class BusEnMemoria : IBusMensajes
     {
         get
         {
-            string[] resultado = Array.Empty<string>();
+            var resultado = new ListaEnlazada<string>();
             foreach (string s in _todas)
             {
-                if (s == SedeLocal) continue;
-                Array.Resize(ref resultado, resultado.Length + 1);
-                resultado[^1] = s;
+                if (s != SedeLocal) resultado.AgregarAlFinal(s);
             }
-            return resultado;
+            return resultado.ToArray();
         }
     }
 

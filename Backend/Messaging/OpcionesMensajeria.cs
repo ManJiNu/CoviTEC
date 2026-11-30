@@ -1,3 +1,5 @@
+using ConviTEC.DataStructures;
+
 namespace ConviTEC.Messaging;
 
 /// <summary>Configuración de mensajería de una sede (sección "Mensajeria" de appsettings).</summary>
@@ -21,13 +23,11 @@ public sealed class OpcionesMensajeria
     /// <summary>Todas las sedes menos la local.</summary>
     public string[] OtrasSedes()
     {
-        string[] resultado = Array.Empty<string>();
+        var resultado = new ListaEnlazada<string>();
         foreach (string sede in Sedes)
         {
-            if (sede == SedeLocal) continue;
-            Array.Resize(ref resultado, resultado.Length + 1);
-            resultado[^1] = sede;
+            if (sede != SedeLocal) resultado.AgregarAlFinal(sede);
         }
-        return resultado;
+        return resultado.ToArray();
     }
 }
