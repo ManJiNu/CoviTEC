@@ -1,0 +1,94 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>ConviTEC</title>
+  <link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+  <header class="barra">
+    <div class="marca">ConviTEC</div>
+    <div class="sede">Sede: <strong id="nombre-sede">...</strong></div>
+  </header>
+
+  <nav class="pestanas" id="pestanas">
+    <button data-vista="pedido" class="activa">Nuevo pedido</button>
+    <button data-vista="inventario">Inventario local</button>
+    <button data-vista="catalogo">Catálogo global</button>
+    <button data-vista="pendientes">Pedidos pendientes</button>
+    <button data-vista="historial">Historial de pedidos</button>
+    <button data-vista="entregas">Entregas</button>
+    <button data-vista="ventas">Ventas y estadísticas</button>
+  </nav>
+
+  <main>
+    <section id="vista-pedido" class="vista visible">
+      <h2>Realizar un pedido</h2>
+      <form id="form-pedido">
+        <div id="lineas"></div>
+        <button type="button" id="agregar-linea" class="secundario">+ Agregar producto</button>
+
+        <label class="campo">Punto de entrega
+          <input id="destino" list="lista-destinos" required placeholder="Ej: Heredia" autocomplete="off">
+          <datalist id="lista-destinos"></datalist>
+        </label>
+
+        <div class="total">Total estimado: <strong id="total">₡0</strong></div>
+        <button type="submit" id="enviar">Registrar pedido</button>
+      </form>
+      <div id="resultado" class="resultado oculto" role="status"></div>
+    </section>
+
+    <section id="vista-inventario" class="vista">
+      <h2>Inventario local</h2>
+      <div class="tabla-caja"><table id="tabla-inventario"></table></div>
+    </section>
+
+    <section id="vista-catalogo" class="vista">
+      <h2>Catálogo global de productos</h2>
+      <div class="tabla-caja"><table id="tabla-catalogo"></table></div>
+      <p class="nota">La disponibilidad de las otras sedes se actualiza por mensajes.</p>
+    </section>
+
+    <section id="vista-pendientes" class="vista">
+      <h2>Pedidos pendientes de entrega</h2>
+      <div id="lista-pendientes"></div>
+    </section>
+
+    <section id="vista-historial" class="vista">
+      <h2>Historial de pedidos</h2>
+      <div id="lista-historial"></div>
+    </section>
+    <section id="vista-entregas" class="vista">
+      <h2>Distribución de pedidos</h2>
+      <p class="nota">Cada sede realiza dos salidas diarias, a las 11:00 a. m. y a las 3:00 p. m. En cada paso se calcula con Dijkstra el tiempo mínimo desde la ubicación actual hasta cada destino pendiente y se entrega en el más cercano.</p>
+      <div class="resumen" id="resumen-entregas"></div>
+      <h3>Destinos pendientes (tiempo mínimo desde la ubicación actual)</h3>
+      <div class="tabla-caja"><table id="tabla-candidatos"></table></div>
+      <p id="sin-destinos" class="vacio oculto">No hay destinos pendientes alcanzables.</p>
+      <div class="acciones">
+        <button type="button" id="btn-siguiente">Siguiente entrega</button>
+        <button type="button" id="btn-recorrido" class="secundario">Ejecutar recorrido completo</button>
+      </div>
+      <div id="bitacora-entregas"></div>
+      <h3>Recorridos terminados</h3>
+      <div class="tabla-caja"><table id="tabla-recorridos"></table></div>
+    </section>
+
+    <section id="vista-ventas" class="vista">
+      <h2>Ventas y estadísticas</h2>
+      <div id="estrella" class="estrella"></div>
+      <h3>Productos vendidos</h3>
+      <div class="tabla-caja"><table id="tabla-ranking"></table></div>
+      <h3>Historial de ventas (pedidos entregados)</h3>
+      <div class="tabla-caja"><table id="tabla-ventas"></table></div>
+      <h3>Peores pedidos</h3>
+      <p class="nota">Rendimiento = monto de venta (₡) / tiempo de traslado (min). Se muestran los 5 de menor rendimiento.</p>
+      <div class="tabla-caja"><table id="tabla-peores"></table></div>
+    </section>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>
