@@ -55,7 +55,7 @@ builder.Services.AddSingleton<IAdministradorInventario>(inventarioLocal);
 builder.Services.AddSingleton<IInventarioGlobal, InventarioGlobal>();
 
 // Pedidos pendientes e historial: se recuperan de Data/estado/<sede>/pedidos.json.
-var almacen = new AlmacenPersistente(Path.Combine(carpetaEstado, "pedidos.json"));
+var almacen = new AlmacenPedidos(Path.Combine(carpetaEstado, "pedidos.json"));
 builder.Services.AddSingleton<IAlmacenPedidos>(almacen);
 builder.Services.AddSingleton<IConsultaPedidos>(almacen);
 
