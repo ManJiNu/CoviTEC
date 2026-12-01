@@ -193,6 +193,9 @@ public sealed class ManejadorSede
             TipoMensaje.RespuestaInventario, _opciones.SedeLocal, mensaje.Origen, "", contenido));
     }
 
+    /// <summary>Publica el inventario propio a las demás sedes (p. ej. tras agregar unidades).</summary>
+    public Task PublicarInventarioAsync() => PublicarInventarioPropioAsync("");
+
     // ---------- Auxiliares ----------
 
     private async Task PublicarInventarioPropioAsync(string idPedido)

@@ -43,6 +43,18 @@
     <section id="vista-inventario" class="vista">
       <h2>Inventario local</h2>
       <div class="tabla-caja"><table id="tabla-inventario"></table></div>
+
+      <h3>Agregar unidades</h3>
+      <form id="form-agregar" class="fila-form">
+        <label class="campo">Producto
+          <select id="agregar-codigo"></select>
+        </label>
+        <label class="campo">Cantidad
+          <input id="agregar-cantidad" type="number" min="1" value="1" required>
+        </label>
+        <button type="submit" id="btn-agregar">Agregar al inventario</button>
+      </form>
+      <div id="resultado-agregar" class="resultado oculto" role="status"></div>
     </section>
 
     <section id="vista-catalogo" class="vista">

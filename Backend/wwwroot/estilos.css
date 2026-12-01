@@ -58,3 +58,8 @@ h3 { margin: 22px 0 8px; font-size: 15px; color: var(--azul); }
 tr.mejor td { font-weight: bold; background: #f2f7ee; }
 .estrella { background: var(--azul-claro); border-radius: 8px; padding: 14px 18px; font-size: 15px; }
 .estrella strong { color: var(--azul); }
+
+.fila-form { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.fila-form .campo select { display: block; margin-top: 6px; padding: 8px 10px; font-size: 14px; border: 1px solid var(--borde); border-radius: 6px; min-width: 280px; }
+.fila-form .campo input { width: 120px; }
+.fila-form button[type=submit] { margin-bottom: 16px; }

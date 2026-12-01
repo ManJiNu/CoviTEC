@@ -1,0 +1,6 @@
+[
+  { "sede": "Liberia",  "lineas": [ { "codigo": "A001", "cantidad": 10 }, { "codigo": "A003", "cantidad": 5 },  { "codigo": "A005", "cantidad": 12 } ] },
+  { "sede": "Alajuela", "lineas": [ { "codigo": "A001", "cantidad": 5 },  { "codigo": "A002", "cantidad": 10 }, { "codigo": "A004", "cantidad": 8 },  { "codigo": "A006", "cantidad": 6 } ] },
+  { "sede": "SanJose",  "lineas": [ { "codigo": "A002", "cantidad": 20 }, { "codigo": "A003", "cantidad": 10 }, { "codigo": "A007", "cantidad": 15 }, { "codigo": "A008", "cantidad": 4 } ] },
+  { "sede": "Limon",    "lineas": [ { "codigo": "A001", "cantidad": 8 },  { "codigo": "A005", "cantidad": 20 }, { "codigo": "A007", "cantidad": 9 } ] }
+]

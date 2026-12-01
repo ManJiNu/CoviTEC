@@ -1,0 +1,10 @@
+[
+  { "codigo": "A001", "nombre": "Agua mineral 500 ml", "descripcion": "Agua mineral sin gas en botella plástica.", "categoria": "Bebidas", "precio": 800 },
+  { "codigo": "A002", "nombre": "Jugo de naranja 1 L", "descripcion": "Jugo de naranja natural pasteurizado.", "categoria": "Bebidas", "precio": 1200 },
+  { "codigo": "A003", "nombre": "Caja de galletas surtidas", "descripcion": "Caja de 24 galletas dulces surtidas.", "categoria": "Snacks", "precio": 2500 },
+  { "codigo": "A004", "nombre": "Café molido 500 g", "descripcion": "Café tostado y molido de altura.", "categoria": "Bebidas", "precio": 3500 },
+  { "codigo": "A005", "nombre": "Arroz 1 kg", "descripcion": "Arroz blanco grano largo.", "categoria": "Abarrotes", "precio": 1100 },
+  { "codigo": "A006", "nombre": "Frijoles negros 1 kg", "descripcion": "Frijoles negros secos seleccionados.", "categoria": "Abarrotes", "precio": 1500 },
+  { "codigo": "A007", "nombre": "Papas fritas 150 g", "descripcion": "Bolsa de papas fritas con sal.", "categoria": "Snacks", "precio": 1300 },
+  { "codigo": "A008", "nombre": "Aceite de oliva 500 ml", "descripcion": "Aceite de oliva extra virgen.", "categoria": "Abarrotes", "precio": 4800 }
+]
