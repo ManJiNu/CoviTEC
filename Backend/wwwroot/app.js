@@ -7,7 +7,7 @@ const NOMBRES_SEDE = { Liberia: 'Liberia', Alajuela: 'Alajuela', SanJose: 'San J
 const DESTINOS = ['Liberia', 'Cañas', 'Puntarenas', 'Orotina', 'Alajuela', 'San José', 'Heredia', 'Cartago',
                   'Paraíso', 'Turrialba', 'Guápiles', 'Siquirres', 'Limón'];
 
-let productos = []; // [{ codigo, cantidad, disponible, precio }]
+let productos = []; // [{ codigo, nombre, categoria, descripcion, cantidad, disponible, precio }]
 
 const $ = (id) => document.getElementById(id);
 
@@ -56,7 +56,7 @@ function crearLinea() {
 
   const selector = el('select');
   for (const p of productos) {
-    const opcion = el('option', '', `${p.codigo} - ${colones(p.precio)}`);
+    const opcion = el('option', '', `${p.codigo} - ${p.nombre || 'Producto'} - ${colones(p.precio)}`);
     opcion.value = p.codigo;
     selector.appendChild(opcion);
   }
@@ -168,18 +168,57 @@ async function cargarProductos() {
 async function cargarInventario() {
   await cargarProductos();
   tabla($('tabla-inventario'),
-    [{ titulo: 'Código' }, { titulo: 'Precio', num: true }, { titulo: 'Existencias', num: true }, { titulo: 'Disponible', num: true }],
-    productos.map((p) => [p.codigo, colones(p.precio), p.cantidad, p.disponible]));
+    [{ titulo: 'Código' }, { titulo: 'Producto' }, { titulo: 'Categoría' }, { titulo: 'Precio', num: true },
+     { titulo: 'Existencias', num: true }, { titulo: 'Disponible', num: true }],
+    productos.map((p) => [p.codigo, p.nombre, p.categoria, colones(p.precio), p.cantidad, p.disponible]));
+
+  const selector = $('agregar-codigo');
+  const elegido = selector.value;
+  selector.replaceChildren();
+  for (const p of productos) {
+    const o = el('option', '', `${p.codigo} - ${p.nombre}`);
+    o.value = p.codigo;
+    selector.appendChild(o);
+  }
+  if (elegido) selector.value = elegido;
 }
+
+$('form-agregar').addEventListener('submit', async (evento) => {
+  evento.preventDefault();
+  const caja = $('resultado-agregar');
+  const cantidad = parseInt($('agregar-cantidad').value, 10);
+  const codigo = $('agregar-codigo').value;
+  if (!codigo || !(cantidad > 0)) {
+    caja.className = 'resultado error';
+    caja.textContent = 'Elija un producto y una cantidad mayor que cero.';
+    return;
+  }
+  const boton = $('btn-agregar');
+  boton.disabled = true;
+  try {
+    const r = await pedirJson('/api/inventario/agregar', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ codigo, cantidad })
+    });
+    const ok = r.ok && r.cuerpo && r.cuerpo.ok;
+    caja.className = 'resultado ' + (ok ? 'ok' : 'error');
+    caja.textContent = ok ? `Se agregaron ${cantidad} unidades de ${codigo}.` : ((r.cuerpo && r.cuerpo.motivo) || 'No se pudo agregar.');
+    if (ok) await cargarInventario();
+  } catch {
+    caja.className = 'resultado error';
+    caja.textContent = 'No se pudo conectar con la sede.';
+  } finally {
+    boton.disabled = false;
+  }
+});
 
 async function cargarCatalogo() {
   const r = await pedirJson('/api/catalogo-global');
   if (!r.ok) return;
   const sedes = r.cuerpo.sedes;
-  const columnas = [{ titulo: 'Código' }, { titulo: 'Precio', num: true }]
+  const columnas = [{ titulo: 'Código' }, { titulo: 'Producto' }, { titulo: 'Categoría' }, { titulo: 'Precio', num: true }]
     .concat(sedes.map((s) => ({ titulo: NOMBRES_SEDE[s] || s, num: true })));
   tabla($('tabla-catalogo'), columnas, r.cuerpo.productos.map((p) =>
-    [p.codigo, colones(p.precio)].concat(sedes.map((s) => {
+    [p.codigo, p.nombre, p.categoria, colones(p.precio)].concat(sedes.map((s) => {
       const e = p.existencias.find((x) => x.sede === s);
       return e ? e.cantidad : 0;
     }))));
