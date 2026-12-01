@@ -23,7 +23,7 @@ Backend/        API y lógica de cada sede (.NET 10, ASP.NET Core)
 Tests/          Pruebas xUnit
 Data/           Datos: rutas.json, Productos.json, InventarioInicial.json
 Data/estado/    Estado guardado de cada sede (no se sube a Git)
-Docs/           Documentación detallada
+Docs/           Documento de diseño, diagramas UML y guía de mensajería
 ```
 
 ## Configuración
@@ -121,10 +121,29 @@ Las reservas de pedidos en curso no se guardan: expiran solas, así que perderla
 
 `Data/Productos.json` es el catálogo común a todas las sedes (código, nombre, descripción, categoría y precio). Se carga en un árbol AVL por código y se agrupa por categoría. Se consulta en `GET /api/catalogo` (con `?categoria=` para filtrar). Las unidades se agregan al inventario de la sede desde la pestaña Inventario o con `POST /api/inventario/agregar`.
 
+## Diagramas UML de clases
+
+Representan las principales entidades del Backend y sus relaciones. Las flechas punteadas con triángulo indican que una clase implementa una interfaz, las flechas simples que una clase usa a otra, y el rombo composición. El documento de diseño completo está en [`Docs/ConviTEC_Documento_de_diseno.pdf`](Docs/ConviTEC_Documento_de_diseno.pdf).
+
+**1. Mensajería**
+
+![UML mensajería](Docs/UML_1_mensajeria.png)
+
+**2. Pedidos**
+
+![UML pedidos](Docs/UML_2_pedidos.png)
+
+**3. Inventario y catálogo**
+
+![UML inventario y catálogo](Docs/UML_3_inventario_catalogo.png)
+
+**4. Distribución, ventas y estructuras de datos**
+
+![UML distribución, ventas y estructuras](Docs/UML_4_distribucion_ventas_estructuras.png)
+
 ## Pendiente de completar por el equipo
 
 - Prueba con dos o más computadoras reales.
-- Diagrama UML de clases.
 - Pulido visual de la interfaz (Persona 4).
 
 ## Integrantes
