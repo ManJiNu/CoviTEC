@@ -65,7 +65,9 @@ builder.Services.AddSingleton<IRutas, RutasReales>();
 
 builder.Services.AddSingleton<ManejadorSede>();
 builder.Services.AddSingleton<ServicioPedidos>();
-builder.Services.AddSingleton<ServicioEntregas>();
+builder.Services.AddSingleton(sp => new ServicioEntregas(
+    opciones, sp.GetRequiredService<RedDistribucion>(), sp.GetRequiredService<IConsultaPedidos>(),
+    Path.Combine(carpetaEstado, "entregas.json")));
 builder.Services.AddSingleton<ServicioVentas>();
 builder.Services.AddHostedService<ServicioMensajeria>();
 
