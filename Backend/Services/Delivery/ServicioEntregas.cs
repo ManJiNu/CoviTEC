@@ -1,5 +1,6 @@
 using ConviTEC.DataStructures;
 using ConviTEC.Messaging;
+using ConviTEC.Persistence;
 using ConviTEC.Services.Orders;
 
 namespace ConviTEC.Services.Delivery;
@@ -33,9 +34,21 @@ public sealed class ServicioEntregas
         public CaminoMinimo Camino = new(false, 0, Array.Empty<string>());
     }
 
+    /// <summary>Forma del archivo en disco (ubicación del vehículo, recorrido en curso y recorridos terminados).</summary>
+    public sealed class EstadoGuardado
+    {
+        public string Ubicacion { get; set; } = "";
+        public int Minutos { get; set; }
+        public bool EnCurso { get; set; }
+        public int Entregados { get; set; }
+        public string[] Paradas { get; set; } = Array.Empty<string>();
+        public RecorridoTerminado[] Terminados { get; set; } = Array.Empty<RecorridoTerminado>();
+    }
+
     private readonly OpcionesMensajeria _opciones;
     private readonly RedDistribucion _red;
     private readonly IConsultaPedidos _pedidos;
+    private readonly string? _archivo;
 
     private readonly object _candado = new();
     private string _ubicacion = "";
@@ -45,11 +58,14 @@ public sealed class ServicioEntregas
     private readonly ListaEnlazada<string> _paradas = new();
     private readonly ListaEnlazada<RecorridoTerminado> _terminados = new();
 
-    public ServicioEntregas(OpcionesMensajeria opciones, RedDistribucion red, IConsultaPedidos pedidos)
+    /// <param name="archivo">Archivo donde se guarda el estado de las entregas (null = solo en memoria, útil en pruebas).</param>
+    public ServicioEntregas(OpcionesMensajeria opciones, RedDistribucion red, IConsultaPedidos pedidos, string? archivo = null)
     {
         _opciones = opciones;
         _red = red;
         _pedidos = pedidos;
+        _archivo = archivo;
+        Recuperar();
     }
 
     public EstadoRecorrido Estado()
@@ -106,7 +122,15 @@ public sealed class ServicioEntregas
 
     // ---------- Lógica interna (siempre dentro del candado) ----------
 
+    /// <summary>Un paso de entrega; el estado se guarda en disco al terminar.</summary>
     private ResultadoEntrega Siguiente()
+    {
+        ResultadoEntrega resultado = SiguienteInterno();
+        Guardar();
+        return resultado;
+    }
+
+    private ResultadoEntrega SiguienteInterno()
     {
         string sede = CiudadSede();
         if (_ubicacion.Length == 0) _ubicacion = sede;
@@ -200,6 +224,45 @@ public sealed class ServicioEntregas
         _enCurso = false;
         _entregados = 0;
         _paradas.Limpiar();
+    }
+
+    /// <summary>Recupera el estado guardado. Si el archivo no existe o la ubicación ya no está en el mapa, empieza de cero.</summary>
+    private void Recuperar()
+    {
+        if (_archivo == null || !ArchivoJson.TryCargar(_archivo, out EstadoGuardado? guardado) || guardado == null) return;
+
+        string? ubicacion = _red.ResolverCiudad(guardado.Ubicacion);
+        _ubicacion = ubicacion ?? "";
+        _enCurso = guardado.EnCurso && ubicacion != null;
+        _minutos = _enCurso ? guardado.Minutos : 0;
+        _entregados = _enCurso ? guardado.Entregados : 0;
+        if (_enCurso)
+        {
+            foreach (string parada in guardado.Paradas ?? Array.Empty<string>()) _paradas.AgregarAlFinal(parada);
+        }
+        foreach (RecorridoTerminado terminado in guardado.Terminados ?? Array.Empty<RecorridoTerminado>())
+            _terminados.AgregarAlFinal(terminado);
+    }
+
+    private void Guardar()
+    {
+        if (_archivo == null) return;
+        try
+        {
+            ArchivoJson.Guardar(_archivo, new EstadoGuardado
+            {
+                Ubicacion = _ubicacion,
+                Minutos = _minutos,
+                EnCurso = _enCurso,
+                Entregados = _entregados,
+                Paradas = _paradas.ToArray(),
+                Terminados = _terminados.ToArray()
+            });
+        }
+        catch (IOException ex)
+        {
+            Console.Error.WriteLine($"[entregas] No se pudo guardar {_archivo}: {ex.Message}");
+        }
     }
 
     private string CiudadSede() =>
