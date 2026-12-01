@@ -15,12 +15,14 @@ Sistema de distribución de productos con cuatro sedes independientes (Liberia, 
 ```
 Backend/        API y lógica de cada sede (.NET 10, ASP.NET Core)
   Messaging/    Mensajería: protocolo, bus RabbitMQ y bus en memoria
-  Services/     Registro de pedidos y manejo de reservas
+  Services/     Pedidos, inventario, catálogo, entregas (Dijkstra) y ventas
+  Persistence/  Lectura y escritura atómica de archivos JSON
   DataStructures/  ListaEnlazada<T> y ArbolAvl<K,V> propios
   Graphs/       Grafo de distribución
-  Provisional/  Implementaciones temporales, se eliminan al integrar
+  wwwroot/      Interfaz web de cada sede
 Tests/          Pruebas xUnit
-Data/           Archivos de datos (rutas.json)
+Data/           Datos: rutas.json, Productos.json, InventarioInicial.json
+Data/estado/    Estado guardado de cada sede (no se sube a Git)
 Docs/           Documentación detallada
 ```
 
@@ -42,7 +44,7 @@ Docs/           Documentación detallada
 ## Compilación
 
 ```powershell
-dotnet build
+dotnet build Backend/Backend.csproj
 ```
 
 ## Ejecución
@@ -106,13 +108,24 @@ El diseño completo, con las alternativas evaluadas, está en el documento de di
 | `ACCESS_REFUSED` desde otra computadora | `guest` solo funciona en local: cree un usuario en el broker. |
 | El puerto ya está en uso | Cambie el valor de `--urls` o cierre la otra instancia. |
 
+## Persistencia
+
+Cada sede guarda su estado en `Data/estado/<Sede>/` y lo recupera al arrancar:
+
+- `inventario.json`: existencias del inventario local. La primera vez se toman de `Data/InventarioInicial.json`.
+- `pedidos.json`: pedidos pendientes de entrega e historial.
+
+Las reservas de pedidos en curso no se guardan: expiran solas, así que perderlas al reiniciar no afecta el inventario. El inventario de las otras sedes tampoco se guarda; se reconstruye al arrancar pidiéndolo por mensajes. Para volver al estado inicial basta borrar la carpeta de la sede. Otra carpeta de estado se indica con `--Persistencia:Carpeta=<ruta>`.
+
+## Catálogo
+
+`Data/Productos.json` es el catálogo común a todas las sedes (código, nombre, descripción, categoría y precio). Se carga en un árbol AVL por código y se agrupa por categoría. Se consulta en `GET /api/catalogo` (con `?categoria=` para filtrar). Las unidades se agregan al inventario de la sede desde la pestaña Inventario o con `POST /api/inventario/agregar`.
+
 ## Pendiente de completar por el equipo
 
-- Persistencia en archivos locales de cada sede y recuperación al reiniciar.
-- Carga del grafo desde JSON y cálculo de rutas con Dijkstra.
-- Ventas, estadísticas y producto estrella.
-- Interfaz gráfica.
+- Prueba con dos o más computadoras reales.
 - Diagrama UML de clases.
+- Pulido visual de la interfaz (Persona 4).
 
 ## Integrantes
 
