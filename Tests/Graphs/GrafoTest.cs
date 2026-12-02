@@ -195,4 +195,38 @@ public class GrafoTest
         Assert.Equal(0, grafo.obtenerMatriz().GetLength(0));
         Assert.Equal(0, grafo.obtenerMatriz().GetLength(1));
     }
+    // Comprueba que una ruta invalida no modifique
+    // la matriz de adyacencia original
+    [Fact]
+    public void ConservarMatrizAnteError()
+    {
+        Grafo grafo = crearGrafo();
+
+        Ruta[] rutasInvalidas =
+        {
+            new Ruta
+            {
+                origen = "A",
+                destino = "B",
+                CodigoRuta = "R04",
+                tiempo = 50
+            },
+            new Ruta
+            {
+                origen = "A",
+                destino = "X",
+                CodigoRuta = "R05",
+                tiempo = 40
+            }
+        };
+
+        Assert.Throws<ArgumentException>(
+            () => grafo.crearMatriz(rutasInvalidas));
+
+        int[,] matriz = grafo.obtenerMatriz();
+
+        Assert.Equal(10, matriz[0, 1]);
+        Assert.Equal(20, matriz[1, 2]);
+        Assert.Equal(30, matriz[2, 3]);
+    }
 }
