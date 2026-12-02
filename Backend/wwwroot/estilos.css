@@ -63,3 +63,40 @@ tr.mejor td { font-weight: bold; background: #f2f7ee; }
 .fila-form .campo select { display: block; margin-top: 6px; padding: 8px 10px; font-size: 14px; border: 1px solid var(--borde); border-radius: 6px; min-width: 280px; }
 .fila-form .campo input { width: 120px; }
 .fila-form button[type=submit] { margin-bottom: 16px; }
+
+/* ---- Barra superior y botones ---- */
+.barra { box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
+.pestanas button { border-radius: 6px 6px 0 0; transition: background .15s, color .15s; }
+.pestanas button:hover { background: var(--azul-claro); color: var(--azul); }
+button[type=submit], .acciones button:not(.secundario) { transition: background .15s, transform .05s; }
+button[type=submit]:hover:not(:disabled), .acciones button:not(.secundario):hover:not(:disabled) { background: #2a4a85; }
+button[type=submit]:active, .acciones button:active { transform: translateY(1px); }
+.secundario:hover { background: #d4dff3; }
+/* ---- Tablas ---- */
+tbody tr:nth-child(even) td { background: #f9fafc; }
+tbody tr:hover td { background: var(--azul-claro); }
+th { position: sticky; top: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .3px; }
+td { border-bottom: 1px solid #eceff4; }
+tr.mejor td { background: #f2f7ee; }
+/* ---- Mensajes y estados de pedido ---- */
+.resultado { line-height: 1.5; border-left-width: 5px; }
+.resultado.ok { border-left-color: var(--ok); }
+.resultado.error { border-left-color: var(--error); }
+.pedido { box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+.pedido-cabecera { align-items: center; }
+.etiqueta { font-weight: bold; letter-spacing: .2px; }
+.etiqueta.PendienteEntrega { background: #fff4d6; color: #7a5a00; }
+.etiqueta.Reservado { background: #e3f1fb; color: #0b4f7a; }
+/* ---- Diseño adaptable ---- */
+@media (max-width: 700px) {
+  .barra { flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 16px; }
+  .pestanas { padding: 8px 12px 0; }
+  .pestanas button { flex: 1 1 45%; text-align: center; }
+  main { margin: 12px auto; padding: 0 10px; }
+  .vista { padding: 14px 12px; }
+  .linea select, .linea input, .fila-form .campo select, .fila-form .campo input,
+  .campo input { width: 100%; min-width: 0; }
+  .resumen .dato { flex: 1 1 100%; }
+}
+/* ---- Pie de página ---- */
+.pie { text-align: center; color: var(--gris); font-size: 12px; padding: 18px 10px 26px; }
