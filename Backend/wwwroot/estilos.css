@@ -72,3 +72,9 @@ button[type=submit], .acciones button:not(.secundario) { transition: background 
 button[type=submit]:hover:not(:disabled), .acciones button:not(.secundario):hover:not(:disabled) { background: #2a4a85; }
 button[type=submit]:active, .acciones button:active { transform: translateY(1px); }
 .secundario:hover { background: #d4dff3; }
+/* ---- Tablas ---- */
+tbody tr:nth-child(even) td { background: #f9fafc; }
+tbody tr:hover td { background: var(--azul-claro); }
+th { position: sticky; top: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .3px; }
+td { border-bottom: 1px solid #eceff4; }
+tr.mejor td { background: #f2f7ee; }
