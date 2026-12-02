@@ -63,3 +63,12 @@ tr.mejor td { font-weight: bold; background: #f2f7ee; }
 .fila-form .campo select { display: block; margin-top: 6px; padding: 8px 10px; font-size: 14px; border: 1px solid var(--borde); border-radius: 6px; min-width: 280px; }
 .fila-form .campo input { width: 120px; }
 .fila-form button[type=submit] { margin-bottom: 16px; }
+
+/* ---- Barra superior y botones ---- */
+.barra { box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
+.pestanas button { border-radius: 6px 6px 0 0; transition: background .15s, color .15s; }
+.pestanas button:hover { background: var(--azul-claro); color: var(--azul); }
+button[type=submit], .acciones button:not(.secundario) { transition: background .15s, transform .05s; }
+button[type=submit]:hover:not(:disabled), .acciones button:not(.secundario):hover:not(:disabled) { background: #2a4a85; }
+button[type=submit]:active, .acciones button:active { transform: translateY(1px); }
+.secundario:hover { background: #d4dff3; }
