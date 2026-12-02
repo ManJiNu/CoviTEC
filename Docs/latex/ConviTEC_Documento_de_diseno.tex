@@ -302,7 +302,7 @@ Las cuatro páginas siguientes muestran las principales entidades y sus relacion
 
 % ---------------- 6. Validación ----------------
 \section{Validación}
-El diseño se validó con pruebas automáticas (más de 140, escritas con xUnit), pruebas con RabbitMQ real y ejecuciones manuales de la interfaz con varias sedes. Quedan pendientes la prueba en dos computadoras físicas y los casos con sedes reales caídas.
+El diseño se validó con pruebas automáticas (más de 140, escritas con xUnit), pruebas con RabbitMQ real y ejecuciones manuales de la interfaz con varias sedes. El 2 de diciembre de 2026 se hizo además la prueba en dos computadoras físicas con un mismo broker, descrita en la última fila de la tabla.
 
 \begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{9.5cm}>{\raggedright\arraybackslash}p{3.5cm}@{}}
 \toprule \rowcolor{azulclaro}\textbf{Requerimiento} & \textbf{Cómo se validó} & \textbf{Estado}\\ \midrule \endhead
@@ -321,7 +321,7 @@ RNF-03 & Prueba de solicitudes repetidas con el mismo ID de pedido. & Validado\\
 RNF-05 & Revisión de configuración: credenciales en \cod{appsettings.Local.json}, ignorado por Git. & Validado\\
 RNF-06 & Pruebas de cantidades inválidas, productos inexistentes, vacíos y duplicados. & Validado\\
 RNF-10, RNF-11 & Todas las pruebas pasan; el código usa \cod{ListaEnlazada} y \cod{ArbolAvl} propios y un ordenamiento propio. & Validado\\
-RF-16 con 2 computadoras & Dos computadoras físicas con un mismo broker. & Pendiente\\
+RF-16 con 2 computadoras & Dos computadoras físicas en la misma red (2 de diciembre de 2026): una con RabbitMQ y la sede Alajuela, la otra con la sede San José conectada por la dirección IP del broker. Un pedido de Alajuela tomó unidades de San José y se aceptó con ambas sedes participantes. Con la sede San José apagada, otro pedido se canceló por tiempo de espera (``La sede SanJose no respondió a tiempo''); al encenderla de nuevo, un pedido nuevo se aceptó. & Validado\\
 RNF-12, RNF-14 & No aplican / español en interfaz y errores. & No aplica / Validado\\
 RNF-13 & Se argumenta pero no se mide. & Argumentado\\
 \bottomrule
@@ -330,6 +330,7 @@ RNF-13 & Se argumenta pero no se mide. & Argumentado\\
 \subsection*{Limitaciones conocidas}
 \begin{itemize}
 \item El broker es un punto único de falla, aceptado para este proyecto.
+\item Si una sede proveedora no responde, el pedido se cancela completo; no se reintenta con otra sede que tenga existencias.
 \item El filtro por categoría recorre todo el catálogo; es lineal, pero con un catálogo comercial es despreciable.
 \end{itemize}
 

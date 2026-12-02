@@ -141,10 +141,10 @@ Representan las principales entidades del Backend y sus relaciones. Las flechas 
 
 ![UML distribución, ventas y estructuras](Docs/UML_4_distribucion_ventas_estructuras.png)
 
-## Pendiente de completar por el equipo
+## Estado de la validación
 
-- Prueba con dos o más computadoras reales.
-- Pulido visual de la interfaz (Persona 4).
+- Prueba con dos computadoras reales: realizada el 2 de diciembre de 2026 (Alajuela y San José con un mismo RabbitMQ); el detalle está en el documento de diseño.
+- Pulido visual de la interfaz: realizado (Persona 4).
 
 ## Integrantes
 
