@@ -1,0 +1,337 @@
+\documentclass[11pt,letterpaper]{article}
+\usepackage[utf8]{inputenc}
+\usepackage[T1]{fontenc}
+\usepackage{lmodern}
+\usepackage[main=spanish,provide=*]{babel}
+\usepackage[margin=2.4cm,headheight=14pt]{geometry}
+\usepackage{graphicx}
+\usepackage{xcolor}
+\usepackage{booktabs}
+\usepackage{longtable}
+\usepackage{tabularx}
+\usepackage{array}
+\usepackage{enumitem}
+\usepackage{fancyhdr}
+\usepackage{titlesec}
+\usepackage{caption}
+\usepackage{float}
+\usepackage{pdflscape}
+\usepackage{tikz}
+\usepackage[hidelinks]{hyperref}
+\usepackage{microtype}
+
+\DeclareUnicodeCharacter{2192}{\ensuremath{\rightarrow}}
+\DeclareUnicodeCharacter{2194}{\ensuremath{\leftrightarrow}}
+
+\definecolor{azul}{HTML}{1F4E8C}
+\definecolor{azulclaro}{HTML}{EAF1FB}
+\definecolor{gris}{HTML}{555555}
+
+\setlength{\parindent}{0pt}
+\setlength{\parskip}{6pt}
+\renewcommand{\arraystretch}{1.25}
+\setlist{itemsep=2pt,topsep=3pt}
+
+\titleformat{\section}{\Large\bfseries\color{azul}}{\thesection.}{0.6em}{}
+\titleformat{\subsection}{\large\bfseries\color{azul}}{\thesubsection}{0.6em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{}{0em}{}
+\titlespacing*{\section}{0pt}{16pt}{6pt}
+\titlespacing*{\subsection}{0pt}{12pt}{4pt}
+
+\captionsetup{font={small,color=gris},labelfont=bf,skip=4pt}
+
+\pagestyle{fancy}
+\fancyhf{}
+\renewcommand{\headrulewidth}{0.4pt}
+\fancyhead[L]{\small\color{gris}ConviTEC}
+\fancyhead[R]{\small\color{gris}Documento de diseño}
+\fancyfoot[C]{\small\color{gris}\thepage}
+
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\cab}{\rowcolor{azulclaro}}
+\usepackage{colortbl}
+\newcommand{\id}[1]{\textbf{#1}}
+\newcommand{\cod}[1]{\texttt{\small #1}}
+
+\hypersetup{pdftitle={ConviTEC - Documento de diseño},pdfauthor={Saymon Brenes, Ismael Mora, Álvaro Sojo, Manfred Jiménez}}
+
+\begin{document}
+
+% ---------------- Portada ----------------
+\begin{titlepage}
+\thispagestyle{empty}
+\begin{tikzpicture}[remember picture,overlay]
+  \fill[azul] (current page.north west) rectangle ([yshift=-3cm]current page.north east);
+  \node[white,align=center] at ([yshift=-1.5cm]current page.north) {\Large\bfseries Instituto Tecnológico de Costa Rica\\[4pt]\normalsize Escuela de Ingeniería en Computadores};
+\end{tikzpicture}
+\vspace*{3.2cm}
+\begin{center}
+{\large CE1103 Algoritmos y Estructuras de Datos 1}\\[2.2cm]
+{\fontsize{46}{50}\selectfont\bfseries\color{azul} ConviTEC}\\[0.5cm]
+{\large\color{gris} Inventario distribuido y sistema de pedidos}\\[0.8cm]
+\textcolor{azul}{\rule{7cm}{1.2pt}}\\[1.2cm]
+{\LARGE\bfseries Documento de diseño}\\[0.4cm]
+{\large Proyecto 2}\\[2.2cm]
+{\bfseries Integrantes}\\[8pt]
+Saymon Brenes\\ Ismael Mora\\ Álvaro Sojo\\ Manfred Jiménez
+\end{center}
+\vfill
+\begin{center}\color{gris} Diciembre de 2026\end{center}
+\end{titlepage}
+
+\tableofcontents
+\newpage
+
+% ---------------- Introducción ----------------
+\section*{Introducción}
+\addcontentsline{toc}{section}{Introducción}
+ConviTEC es un sistema distribuido de cuatro sedes (Liberia, Alajuela, San José y Limón). Cada sede es una instancia independiente de la aplicación, administra su propio inventario, registra pedidos que pueden tomar productos de otras sedes y planifica sus entregas con el algoritmo de Dijkstra. Las sedes solo se comunican mediante mensajes (RabbitMQ).
+
+Este documento sigue la estructura del enunciado: requerimientos, soluciones propuestas, comparativa, selección, diseño y validación. Se diseñan con dos alternativas cada uno los dos aspectos de mayor impacto: la \textbf{comunicación entre sedes} y la \textbf{estructura del catálogo de productos}.
+
+% ---------------- 1. Requerimientos ----------------
+\section{Requerimientos}
+Cada requerimiento tiene un identificador único. Los funcionales (RF) salen del enunciado; los no funcionales (RNF) incluyen calidad, seguridad, costo, recursos y los aspectos de salud, ambiente y sociedad.
+
+\subsection{Requerimientos funcionales}
+\begin{longtable}{@{}>{\bfseries}>{\raggedright\arraybackslash}p{1.7cm}>{\raggedright\arraybackslash}p{14.9cm}@{}}
+\toprule \rowcolor{azulclaro}\textbf{ID} & \textbf{Requerimiento}\\ \midrule \endhead
+RF-01 & Consultar el catálogo global de productos (código, nombre, descripción, categoría, precio) con las existencias de cada sede.\\
+RF-02 & Incorporar nuevas unidades al inventario local.\\
+RF-03 & Descontar las existencias al confirmar un pedido, en todas las sedes que participan.\\
+RF-04 & Sincronizar el inventario global entre sedes mediante mensajes, también al arrancar una sede.\\
+RF-05 & Registrar pedidos con uno o varios productos, cantidades y punto de entrega.\\
+RF-06 & Validar la disponibilidad de los productos en las distintas sedes.\\
+RF-07 & Validar que exista una ruta hacia el destino solicitado antes de reservar.\\
+RF-08 & Reservar las unidades en cada sede participante; si una reserva falla o no responde, cancelar el pedido completo y liberar todas las reservas.\\
+RF-09 & Liberar las reservas que nunca se confirman ni se cancelan (expiración).\\
+RF-10 & Registrar y consultar el historial de pedidos y los pedidos pendientes de entrega.\\
+RF-11 & Cargar el grafo de distribución desde un archivo JSON.\\
+RF-12 & Calcular el camino más corto con Dijkstra y repetir el cálculo después de cada entrega, con la ubicación actual como nuevo origen.\\
+RF-13 & Entregar en el destino pendiente de menor tiempo, consolidar en una visita los pedidos del mismo destino y calcular el tiempo total del recorrido.\\
+RF-14 & Consultar las ventas de la sede (pedidos entregados), el producto estrella por ingresos y los pedidos entregados con menor rendimiento.\\
+RF-15 & Guardar la información de cada sede en archivos locales y reconstruir las estructuras al reiniciar.\\
+RF-16 & Cada sede se ejecuta de forma independiente (posiblemente en otra computadora) y toda comunicación entre sedes es por mensajes; ninguna sede lee estructuras ni archivos de otra.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Requerimientos no funcionales}
+\begin{longtable}{@{}>{\bfseries}>{\raggedright\arraybackslash}p{2.0cm}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{11.3cm}@{}}
+\toprule \rowcolor{azulclaro}\textbf{ID} & \textbf{Categoría} & \textbf{Requerimiento}\\ \midrule \endhead
+RNF-01 & Consistencia & Dos pedidos concurrentes por la última unidad no pueden aceptarse ambos: cada sede es la única autoridad sobre su inventario.\\
+RNF-02 & Tolerancia a fallos & La caída de una sede no detiene a las demás; los pedidos que la necesiten se cancelan limpiamente.\\
+RNF-03 & Idempotencia & Repetir un mensaje de reserva, confirmación o cancelación no duplica descuentos ni reservas.\\
+RNF-04 & Persistencia & Un corte durante el guardado no deja archivos a medias; un archivo dañado no impide arrancar la sede.\\
+RNF-05 & Seguridad & Las credenciales de mensajería no se guardan en el repositorio; se configuran por computadora. Con varias computadoras se usa un usuario propio del broker, no el usuario por defecto.\\
+RNF-06 & Entradas inválidas & Se rechazan cantidades no positivas, productos inexistentes, destinos sin ruta y solicitudes vacías, con un mensaje claro.\\
+RNF-07 & Costo total & Se usan herramientas gratuitas y de código abierto (.NET, RabbitMQ en contenedor), sin licencias ni servidores de pago.\\
+RNF-08 & Recursos & Debe ejecutarse en computadoras de estudiantes, con un broker liviano.\\
+RNF-09 & Mantenibilidad & Nombres descriptivos, separación entre interfaz, lógica, estructuras de datos y persistencia, y sin código duplicado innecesario.\\
+RNF-10 & Verificabilidad & Pruebas automáticas de estructuras, algoritmos, mensajería y persistencia, con casos normales y excepcionales.\\
+RNF-11 & Restricción del proyecto & Estructuras y algoritmos propios: sin colecciones nativas, sin \texttt{Sort}/\texttt{OrderBy}, sin bibliotecas de grafos y sin gestor de base de datos.\\
+RNF-12 & Salud y seguridad pública & No aplica de forma directa: es un sistema de gestión comercial que no controla procesos que afecten la salud. Se evita guardar datos personales: los pedidos solo llevan productos, cantidades y un destino.\\
+RNF-13 & Carbono neto cero & Impacto bajo: el broker y las sedes consumen poca energía. El mayor consumo es el traslado de los vehículos, y elegir siempre el destino más cercano reduce el tiempo de recorrido.\\
+RNF-14 & Social y cultural & La interfaz y los mensajes de error están en español, con colones como moneda y los nombres de las ciudades de Costa Rica.\\
+\bottomrule
+\end{longtable}
+
+% ---------------- 2. Soluciones propuestas ----------------
+\section{Soluciones propuestas}
+\subsection{Aspecto A: comunicación entre sedes}
+Se proponen dos arquitecturas distintas para que las sedes se comuniquen: una con un intermediario central y otra sin él.
+
+\subsubsection*{Solución A1: broker de mensajes (RabbitMQ)}
+Un broker RabbitMQ recibe los mensajes y los entrega a una cola por sede (\cod{sede.\textless código\textgreater}) a través de un exchange directo. Cada sede solo conoce al broker, no la dirección de las demás. Si una sede está apagada, sus mensajes esperan en su cola persistente hasta que vuelva.
+\begin{figure}[H]\centering\includegraphics[width=0.78\textwidth]{solA.png}\caption{Solución A1: todas las sedes hablan con un broker central.}\end{figure}
+
+\subsubsection*{Solución A2: conexiones TCP directas}
+Cada sede abre un servidor TCP y se conecta directamente a las otras tres (malla completa de 6 conexiones). Los mensajes se serializan como JSON y viajan por el socket. No hay intermediario, pero cada sede debe conocer la dirección IP y el puerto de las demás, y programar sus propias reconexiones, confirmaciones y mensajes pendientes.
+\begin{figure}[H]\centering\includegraphics[width=0.4\textwidth]{solB.png}\caption{Solución A2: malla de conexiones directas entre las sedes.}\end{figure}
+
+\subsection{Aspecto B: estructura del catálogo de productos}
+La regla 7 del enunciado exige una estructura jerárquica que permita consultas rápidas. Se proponen dos árboles distintos.
+
+\subsubsection*{Solución B1: árbol de categorías}
+Un árbol de dos niveles: la raíz tiene una categoría por hijo y cada categoría guarda sus productos (en una lista). Es natural para navegar por categoría, pero buscar un producto por código obliga a recorrer las categorías y luego la lista de la categoría correcta, que sigue siendo búsqueda lineal.
+\begin{figure}[H]\centering\includegraphics[width=0.5\textwidth]{catC1.png}\caption{Solución B1: raíz, categorías y productos.}\end{figure}
+
+\subsubsection*{Solución B2: árbol AVL por código}
+Un árbol binario de búsqueda autobalanceado cuya clave es el código del producto; la categoría es un atributo del producto. Buscar, insertar y actualizar cuestan $O(\log n)$ con altura garantizada, y el recorrido en orden entrega los productos ya ordenados por código.
+\begin{figure}[H]\centering\includegraphics[width=0.46\textwidth]{catC2.png}\caption{Solución B2: AVL ordenado por código de producto.}\end{figure}
+
+% ---------------- 3. Comparativa ----------------
+\section{Comparativa}
+\subsection{Aspecto A: comunicación entre sedes}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6cm}>{\raggedright\arraybackslash}p{6cm}@{}}
+\toprule \rowcolor{azulclaro}\textbf{Criterio} & \textbf{A1: RabbitMQ} & \textbf{A2: TCP directo}\\ \midrule \endhead
+RF-16 / RF-04 Instancias independientes y solo mensajes & Cumple: cada sede solo conoce al broker. & Cumple, pero cada sede conoce la dirección de las otras 3.\\
+RNF-02 Sede caída & Los mensajes esperan en su cola persistente. & Se pierden si el socket está cerrado, salvo que se programe una cola propia.\\
+RNF-03 Idempotencia y reintentos & Entrega con confirmación (ack); se complementa con IDs de pedido. & Hay que programar confirmaciones y reenvíos a mano.\\
+Agregar o mover una sede & Solo cambia su configuración de host. & Hay que actualizar las direcciones en todas las sedes.\\
+Conexiones a administrar & 4 (una por sede). & 6, más reconexiones.\\
+Punto único de falla & Sí: el broker. & No.\\
+RNF-07 / RNF-08 Costo y recursos & Gratis; requiere Docker y un contenedor. & Gratis; sin componentes extra.\\
+RNF-09 Mantenibilidad & Menos código propio de red. & Más código propio y más riesgo de errores.\\
+Firewall con 2 computadoras & Un puerto (5672) en la máquina del broker. & Un puerto abierto en cada computadora.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Aspecto B: catálogo de productos}
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{4.6cm}>{\raggedright\arraybackslash}p{6cm}>{\raggedright\arraybackslash}p{6cm}@{}}
+\toprule \rowcolor{azulclaro}\textbf{Criterio} & \textbf{B1: árbol de categorías} & \textbf{B2: AVL por código}\\ \midrule \endhead
+Consulta principal (RF-05, RF-06): buscar por código & Recorre categorías y luego una lista: $O(c+p)$. & $O(\log n)$ con altura garantizada.\\
+Consultas rápidas (regla 7) & Rápida solo si se conoce la categoría. & Rápida siempre, con la clave que usan los pedidos.\\
+Listado ordenado (RF-01) & Ordenado por categoría; dentro de ella requiere ordenar. & Recorrido en orden: ya sale ordenado por código.\\
+Filtrar por categoría & Directo: $O(p)$ de esa categoría. & Recorre el árbol y filtra: $O(n)$. Aceptable con un catálogo de cientos de productos.\\
+Casos especiales (RNF-11) & Hay que manejar categorías vacías y productos sin categoría. & Duplicados, vacío e inexistentes se resuelven en la propia inserción y búsqueda.\\
+Complejidad de implementación & Baja, pero la búsqueda interna es lineal. & Media: requiere rotaciones para mantener el balance.\\
+\bottomrule
+\end{longtable}
+
+% ---------------- 4. Selección ----------------
+\section{Soluciones seleccionadas}
+\subsection{Aspecto A: se elige A1, RabbitMQ}
+Resuelve de forma nativa lo más difícil de la comunicación entre sedes: que una sede apagada no pierda mensajes y que no haya que programar reconexiones ni confirmaciones propias.
+\begin{itemize}
+\item El enunciado permite expresamente RabbitMQ u otra tecnología equivalente.
+\item Reduce el código de red propio, que es donde más errores aparecen, y deja el esfuerzo en la lógica de pedidos.
+\item El punto único de falla (el broker) se acepta para este proyecto; en una instalación real se mitigaría con un clúster de RabbitMQ.
+\item Dos computadoras se conectan abriendo un solo puerto, lo que simplifica las pruebas.
+\end{itemize}
+
+\subsection{Aspecto B: se elige B2, el árbol AVL}
+La operación más frecuente del sistema es buscar un producto por código: cada pedido y cada reserva lo hacen. El AVL ofrece $O(\log n)$ garantizado, a diferencia de un árbol de búsqueda simple, que puede degenerar en lista si los códigos se insertan en orden (como en un archivo ordenado). La categoría, que es lo único que B1 hace mejor, se obtiene filtrando el recorrido en orden, y con el tamaño de un catálogo comercial ese costo es despreciable. El mismo árbol se reutiliza para el inventario local (código a existencia) y el inventario global (sede a otro AVL de existencias).
+
+% ---------------- 5. Diseño ----------------
+\section{Diseño de la solución}
+\subsection{Arquitectura}
+Cada sede ejecuta el mismo programa, con su código de sede y su puerto. La interfaz web, la API, los servicios, las estructuras de datos y la persistencia están separados en capas. La única vía hacia otras sedes es la mensajería.
+\begin{figure}[H]\centering\includegraphics[width=0.85\textwidth]{arq.png}\caption{Capas de una sede y su conexión con las demás por RabbitMQ.}\end{figure}
+
+\begin{longtable}{@{}>{\bfseries}>{\raggedright\arraybackslash}p{3.3cm}>{\raggedright\arraybackslash}p{13.3cm}@{}}
+\toprule \rowcolor{azulclaro}\textbf{Capa} & \textbf{Contenido}\\ \midrule \endhead
+Interfaz & Página web de la sede (\cod{Backend/wwwroot}): nuevo pedido, inventario con ingreso de unidades, catálogo global, pedidos pendientes, historial, entregas y ventas.\\
+API & Endpoints REST de ASP.NET Core: pedidos, inventario, catálogo, entregas y ventas.\\
+Servicios & \cod{ServicioPedidos}, \cod{ManejadorSede}, \cod{InventarioLocal}, \cod{InventarioGlobal}, \cod{Catalogo}, \cod{ServicioEntregas}, \cod{ServicioVentas}, \cod{RedDistribucion}.\\
+Estructuras propias & \cod{ListaEnlazada<T>}, \cod{ArbolAvl<K,V>}, \cod{Grafo} con matriz de adyacencia y \cod{Dijkstra}. Solo se usan arreglos nativos como base.\\
+Persistencia & Archivos JSON por sede (\cod{ArchivoJson}): inventario, pedidos y entregas.\\
+Mensajería & \cod{RabbitMqBus} (producción) y \cod{BusEnMemoria} (pruebas), detrás de la interfaz \cod{IBusMensajes}.\\
+\bottomrule
+\end{longtable}
+
+\subsection{Mensajería y pedidos}
+Cada sede publica en un exchange directo (\cod{convitec.sedes}) y consume de su propia cola (\cod{sede.\textless código\textgreater}). Un pedido se acepta solo si todas las sedes participantes reservan sus unidades; si una falla, todo se cancela. Todos los mensajes viajan en un sobre JSON con tipo, origen, destino, ID del pedido y contenido, y se publican como persistentes.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{5cm}>{\raggedright\arraybackslash}p{4.3cm}>{\raggedright\arraybackslash}p{7.3cm}@{}}
+\toprule \rowcolor{azulclaro}\textbf{Tipo de mensaje} & \textbf{Sentido} & \textbf{Para qué sirve}\\ \midrule \endhead
+\cod{SolicitudReserva} & solicitante → proveedora & Pide reservar las líneas del pedido que esa sede suministra.\\
+\cod{RespuestaReserva} & proveedora → solicitante & Indica éxito o el motivo del fallo.\\
+\cod{ConfirmarReserva} & solicitante → proveedora & Descuenta definitivamente lo reservado.\\
+\cod{CancelarReserva} & solicitante → proveedora & Libera lo reservado.\\
+\cod{ActualizarInventario} & sede → todas & Publica sus existencias actuales (cantidades absolutas).\\
+\cod{ConsultarInventario} / \cod{RespuestaInventario} & sede ↔ sede & Sincronización al arrancar.\\
+\bottomrule
+\end{longtable}
+
+\subsubsection*{Flujo de un pedido}
+\begin{enumerate}
+\item Se validan las líneas: producto existente y cantidades positivas; las líneas repetidas se consolidan.
+\item Se verifica que exista ruta hacia el destino. Se hace antes de reservar para no mover inventario de un pedido imposible (RF-07).
+\item Se decide de qué sede sale cada producto: primero la local y luego las demás, según el inventario global.
+\item Se reserva en la sede local y se envía \cod{SolicitudReserva} a las remotas.
+\item Se espera la respuesta de todas hasta 10 segundos. Si alguna falla o no responde, se envía \cod{CancelarReserva} a todas, se libera la reserva local y el pedido queda cancelado.
+\item Si todas aceptan, se envía \cod{ConfirmarReserva}; cada sede descuenta su inventario, publica su nuevo estado y el pedido pasa a pendiente de entrega.
+\end{enumerate}
+\begin{figure}[H]\centering\includegraphics[width=0.92\textwidth]{secuencia.png}\caption{Diagrama de secuencia de la reserva y confirmación de un pedido.}\end{figure}
+
+\subsubsection*{Decisiones de diseño}
+\begin{itemize}
+\item \textbf{Cada sede es dueña de su inventario.} Solo ella decide si una reserva cabe, lo que evita que dos pedidos se lleven la última unidad (RNF-01).
+\item \textbf{Reservas idempotentes.} Repetir una solicitud con el mismo ID de pedido no reserva dos veces (RNF-03).
+\item \textbf{Reservas con vencimiento.} Una reserva sin confirmación ni cancelación se libera a los 60 segundos, por ejemplo si cae la sede solicitante (RF-09, RNF-02).
+\item \textbf{Actualizaciones absolutas.} Los mensajes de inventario llevan la cantidad total, no la diferencia, así que perder o repetir uno no desajusta el inventario global.
+\item \textbf{Credenciales fuera del repositorio.} El usuario y la clave se definen en \cod{appsettings.Local.json}, que Git ignora, o por línea de comandos (RNF-05).
+\end{itemize}
+
+\subsection{Inventario y catálogo}
+\begin{itemize}
+\item \textbf{Catalogo:} AVL por código con productos de código, nombre, descripción, categoría y precio. Se carga desde \cod{Data/Productos.json}; rechaza códigos vacíos y precios negativos, y conserva el primero si un código se repite. Ofrece búsqueda por código, listado ordenado y filtro por categoría.
+\item \textbf{InventarioLocal:} AVL de código a existencia más una lista enlazada de reservas activas. Disponible = existencia menos lo reservado. Reservar falla si el producto no existe o no alcanza; confirmar descuenta y quita la reserva; agregar unidades suma y valida la cantidad.
+\item \textbf{InventarioGlobal:} copia de las existencias de todas las sedes, un AVL por sede dentro de un AVL externo. Se alimenta solo con mensajes de las otras sedes.
+\item Todas las operaciones toman un candado, porque los mensajes y las peticiones web llegan en hilos distintos.
+\end{itemize}
+
+\subsection{Distribución y rutas}
+La red es un grafo ponderado no dirigido con matriz de adyacencia, cargado desde \cod{Data/rutas.json} (13 ciudades). Dijkstra se implementó sin bibliotecas, en $O(V^2)$ sobre la matriz. La ruta de Liberia a Cañas forma un componente aislado del resto: por eso un pedido de Liberia solo puede entregarse en Cañas y los demás se rechazan con un mensaje que lo explica.
+\begin{figure}[H]\centering\includegraphics[width=0.62\textwidth]{flujoEntrega.png}\caption{Algoritmo de entrega: Dijkstra se vuelve a ejecutar después de cada entrega.}\end{figure}
+Ejemplo comprobado con pruebas: desde Alajuela con pedidos a Turrialba, Heredia y San José, el recorrido es Heredia (20 min), San José (20 min) y Turrialba (105 min), para un tiempo total de 145 minutos. Si hay varios pedidos al mismo destino se entregan en una sola visita, y si dos destinos empatan se elige el primero. Si no queda ningún destino alcanzable, el recorrido termina y el vehículo vuelve a la sede.
+
+\subsection{Ventas y estadísticas}
+\begin{itemize}
+\item Una venta es un pedido entregado. El historial muestra productos, cantidades, fechas, precios y montos.
+\item El producto estrella es el de mayor suma de cantidad por precio. El ranking se ordena con un ordenamiento por inserción propio, sin métodos del lenguaje.
+\item El rendimiento de un pedido es su monto dividido por el tiempo mínimo de traslado desde la sede (1 minuto si fuera 0). Los peores pedidos son los de menor rendimiento.
+\end{itemize}
+
+\subsection{Persistencia}
+Cada sede guarda su estado en \cod{Data/estado/\textless sede\textgreater/} y lo recupera al arrancar, reconstruyendo sus estructuras.
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.2cm}>{\raggedright\arraybackslash}p{5.6cm}>{\raggedright\arraybackslash}p{7.8cm}@{}}
+\toprule \rowcolor{azulclaro}\textbf{Archivo} & \textbf{Contenido} & \textbf{Cuándo se guarda}\\ \midrule \endhead
+\cod{inventario.json} & Existencias del inventario local. & Al confirmar un pedido y al agregar unidades. La primera vez parte de \cod{Data/InventarioInicial.json}.\\
+\cod{pedidos.json} & Pedidos pendientes e historial. & Al registrar un pedido y al entregarlo.\\
+\cod{entregas.json} & Ubicación del vehículo, recorrido en curso y recorridos terminados. & Después de cada entrega.\\
+\bottomrule
+\end{longtable}
+\begin{itemize}
+\item La escritura es atómica: se escribe un archivo temporal y luego reemplaza al definitivo, así un corte a mitad de escritura no deja el archivo a medias.
+\item Si un archivo está dañado o vacío, la sede arranca con su estado inicial y deja un aviso en la consola en lugar de caerse.
+\item Un pedido pendiente recuperado vuelve a ser el mismo objeto que aparece en el historial, para que al entregarlo ambos queden como entregado.
+\item Las reservas de pedidos en curso no se guardan: expiran solas, así que perderlas al reiniciar no daña el inventario. El inventario de las otras sedes tampoco se guarda: se reconstruye pidiéndolo por mensajes.
+\end{itemize}
+
+\subsection{Diagramas de clases (UML)}
+Las cuatro páginas siguientes muestran las principales entidades y sus relaciones, agrupadas por tema. Las flechas punteadas con triángulo indican que una clase implementa una interfaz; las flechas simples indican que usa a otra; el rombo marca composición. Las clases \cod{ListaEnlazada}, \cod{ArbolAvl} y \cod{ArchivoJson} (diagrama 4) son usadas por casi todas las demás, y no se dibuja cada flecha para mantener los diagramas legibles.
+
+\begin{landscape}
+\thispagestyle{fancy}
+\begin{figure}[p]\centering\includegraphics[width=0.62\linewidth]{../UML_1_mensajeria.png}\caption{Diagrama de clases 1: mensajería.}\end{figure}
+\begin{figure}[p]\centering\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{../UML_2_pedidos.png}\caption{Diagrama de clases 2: pedidos.}\end{figure}
+\begin{figure}[p]\centering\includegraphics[width=\linewidth,height=0.82\textheight,keepaspectratio]{../UML_3_inventario_catalogo.png}\caption{Diagrama de clases 3: inventario y catálogo.}\end{figure}
+\begin{figure}[p]\centering\includegraphics[width=0.85\linewidth,height=0.82\textheight,keepaspectratio]{../UML_4_distribucion_ventas_estructuras.png}\caption{Diagrama de clases 4: distribución, ventas y estructuras de datos.}\end{figure}
+\end{landscape}
+
+% ---------------- 6. Validación ----------------
+\section{Validación}
+El diseño se validó con pruebas automáticas (más de 140, escritas con xUnit), pruebas con RabbitMQ real y ejecuciones manuales de la interfaz con varias sedes. El 2 de diciembre de 2026 se hizo además la prueba en dos computadoras físicas con un mismo broker, descrita en la última fila de la tabla.
+
+\begin{longtable}{@{}>{\raggedright\arraybackslash}p{3.6cm}>{\raggedright\arraybackslash}p{9.5cm}>{\raggedright\arraybackslash}p{3.5cm}@{}}
+\toprule \rowcolor{azulclaro}\textbf{Requerimiento} & \textbf{Cómo se validó} & \textbf{Estado}\\ \midrule \endhead
+RF-01, RF-02 & Pruebas de \cod{Catalogo} e \cod{InventarioLocal}; ingreso de unidades desde la interfaz. & Validado\\
+RF-03, RF-04, RF-06, RF-16 & Pedido entre dos sedes por RabbitMQ: ambas descuentan y publican su inventario. & Validado\\
+RF-05, RF-10 & Pedido de varios productos, historial y pendientes en la interfaz. & Validado\\
+RF-07 & Pruebas de destino sin ruta: se rechaza antes de reservar, incluida Liberia hacia ciudades fuera de Guanacaste. & Validado\\
+RF-08, RNF-02 & Prueba con sede proveedora que no responde: el pedido se cancela por tiempo de espera y se libera todo. & Validado\\
+RF-09 & Prueba de expiración de reservas. & Validado\\
+RF-11, RF-12 & Pruebas de \cod{Grafo} y \cod{Dijkstra} con tiempos conocidos (Alajuela--Heredia 20 min, Alajuela--Limón 215 min). & Validado\\
+RF-13 & Pruebas del recorrido Heredia → San José → Turrialba (145 min), consolidación de pedidos y destinos inalcanzables. & Validado\\
+RF-14 & Pruebas de ventas, producto estrella y peores pedidos; verificación en la interfaz. & Validado\\
+RF-15, RNF-04 & Pruebas que reinician inventario, pedidos y entregas sobre los mismos archivos, y con un archivo dañado. & Validado\\
+RNF-01 & Pedidos que compiten por la última unidad. & Cubierto con pruebas sobre el manejador; pendiente con sedes reales\\
+RNF-03 & Prueba de solicitudes repetidas con el mismo ID de pedido. & Validado\\
+RNF-05 & Revisión de configuración: credenciales en \cod{appsettings.Local.json}, ignorado por Git. & Validado\\
+RNF-06 & Pruebas de cantidades inválidas, productos inexistentes, vacíos y duplicados. & Validado\\
+RNF-10, RNF-11 & Todas las pruebas pasan; el código usa \cod{ListaEnlazada} y \cod{ArbolAvl} propios y un ordenamiento propio. & Validado\\
+RF-16 con 2 computadoras & Dos computadoras físicas en la misma red (2 de diciembre de 2026): una con RabbitMQ y la sede Alajuela, la otra con la sede San José conectada por la dirección IP del broker. Un pedido de Alajuela tomó unidades de San José y se aceptó con ambas sedes participantes. Con la sede San José apagada, otro pedido se canceló por tiempo de espera (``La sede SanJose no respondió a tiempo''); al encenderla de nuevo, un pedido nuevo se aceptó. & Validado\\
+RNF-12, RNF-14 & No aplican / español en interfaz y errores. & No aplica / Validado\\
+RNF-13 & Se argumenta pero no se mide. & Argumentado\\
+\bottomrule
+\end{longtable}
+
+\subsection*{Limitaciones conocidas}
+\begin{itemize}
+\item El broker es un punto único de falla, aceptado para este proyecto.
+\item Si una sede proveedora no responde, el pedido se cancela completo; no se reintenta con otra sede que tenga existencias.
+\item El filtro por categoría recorre todo el catálogo; es lineal, pero con un catálogo comercial es despreciable.
+\end{itemize}
+
+\end{document}

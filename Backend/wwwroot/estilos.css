@@ -1,0 +1,102 @@
+:root { --azul: #1f3864; --azul-claro: #e8eef9; --gris: #5f6670; --borde: #d6dae1; --ok: #1e7b34; --error: #b3261e; }
+* { box-sizing: border-box; }
+body { margin: 0; font-family: Arial, Helvetica, sans-serif; color: #1c1f24; background: #f5f6f8; }
+.barra { background: var(--azul); color: #fff; display: flex; justify-content: space-between; align-items: center; padding: 14px 28px; }
+.marca { font-size: 22px; font-weight: bold; letter-spacing: .5px; }
+.pestanas { display: flex; flex-wrap: wrap; gap: 4px; padding: 12px 28px 0; background: #fff; border-bottom: 1px solid var(--borde); }
+.pestanas button { border: 0; background: none; padding: 10px 16px; font-size: 14px; color: var(--gris); cursor: pointer; border-bottom: 3px solid transparent; }
+.pestanas button.activa { color: var(--azul); border-bottom-color: var(--azul); font-weight: bold; }
+main { max-width: 980px; margin: 24px auto; padding: 0 20px; }
+.vista { display: none; background: #fff; border: 1px solid var(--borde); border-radius: 8px; padding: 22px 24px; }
+.vista.visible { display: block; }
+h2 { margin: 0 0 16px; font-size: 19px; color: var(--azul); }
+.linea { display: flex; gap: 10px; align-items: center; margin-bottom: 10px; flex-wrap: wrap; }
+.linea select, .linea input { padding: 8px 10px; font-size: 14px; border: 1px solid var(--borde); border-radius: 6px; }
+.linea select { min-width: 240px; }
+.linea input { width: 100px; }
+.linea .subtotal { color: var(--gris); font-size: 13px; min-width: 90px; }
+.campo { display: block; margin: 16px 0; font-size: 14px; }
+.campo input { display: block; margin-top: 6px; padding: 8px 10px; font-size: 14px; border: 1px solid var(--borde); border-radius: 6px; width: 280px; }
+button { font-family: inherit; }
+button[type=submit] { background: var(--azul); color: #fff; border: 0; padding: 10px 22px; font-size: 14px; border-radius: 6px; cursor: pointer; }
+button[type=submit]:disabled { opacity: .6; cursor: wait; }
+.secundario { background: var(--azul-claro); color: var(--azul); border: 0; padding: 8px 14px; border-radius: 6px; cursor: pointer; font-size: 13px; }
+.quitar { background: none; border: 0; color: var(--error); cursor: pointer; font-size: 18px; }
+.total { margin: 8px 0 16px; font-size: 15px; }
+.resultado { margin-top: 18px; padding: 14px 16px; border-radius: 6px; font-size: 14px; border: 1px solid; }
+.resultado.ok { background: #eaf6ec; border-color: var(--ok); color: #14542a; }
+.resultado.error { background: #fdeceb; border-color: var(--error); color: #7a1b16; }
+.oculto { display: none; }
+.tabla-caja { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 14px; }
+th, td { text-align: left; padding: 9px 12px; border-bottom: 1px solid var(--borde); }
+th { background: var(--azul-claro); color: var(--azul); }
+td.num, th.num { text-align: right; }
+.vacio { color: var(--gris); font-style: italic; padding: 6px 0; }
+.nota { color: var(--gris); font-size: 13px; margin-top: 12px; }
+.pedido { border: 1px solid var(--borde); border-radius: 8px; padding: 12px 16px; margin-bottom: 12px; }
+.pedido-cabecera { display: flex; justify-content: space-between; gap: 10px; flex-wrap: wrap; margin-bottom: 6px; }
+.pedido-id { font-weight: bold; color: var(--azul); }
+.etiqueta { display: inline-block; padding: 2px 10px; border-radius: 12px; font-size: 12px; background: var(--azul-claro); color: var(--azul); }
+.etiqueta.Cancelado, .etiqueta.Rechazado { background: #fdeceb; color: var(--error); }
+.etiqueta.Entregado { background: #eaf6ec; color: var(--ok); }
+.pedido small { color: var(--gris); }
+.pedido .motivo { color: var(--error); font-size: 13px; margin-top: 4px; }
+
+h3 { margin: 22px 0 8px; font-size: 15px; color: var(--azul); }
+.acciones { display: flex; gap: 10px; margin: 16px 0; flex-wrap: wrap; }
+.acciones button:not(.secundario) { background: var(--azul); color: #fff; border: 0; padding: 10px 22px; font-size: 14px; border-radius: 6px; cursor: pointer; }
+.acciones button:disabled { opacity: .6; cursor: wait; }
+.resumen { display: flex; gap: 12px; flex-wrap: wrap; margin: 12px 0; }
+.dato { background: var(--azul-claro); border-radius: 8px; padding: 10px 16px; min-width: 150px; }
+.dato span { display: block; font-size: 12px; color: var(--gris); }
+.dato strong { font-size: 16px; color: var(--azul); }
+.paso { border-left: 4px solid var(--azul); background: #fafbfd; padding: 8px 14px; margin: 8px 0; border-radius: 0 6px 6px 0; font-size: 14px; }
+.paso.fin { border-left-color: var(--ok); background: #eaf6ec; }
+.paso.aviso { border-left-color: var(--gris); }
+.paso small { display: block; color: var(--gris); margin-top: 2px; }
+tr.mejor td { font-weight: bold; background: #f2f7ee; }
+.estrella { background: var(--azul-claro); border-radius: 8px; padding: 14px 18px; font-size: 15px; }
+.estrella strong { color: var(--azul); }
+
+.fila-form { display: flex; gap: 16px; align-items: flex-end; flex-wrap: wrap; }
+.fila-form .campo select { display: block; margin-top: 6px; padding: 8px 10px; font-size: 14px; border: 1px solid var(--borde); border-radius: 6px; min-width: 280px; }
+.fila-form .campo input { width: 120px; }
+.fila-form button[type=submit] { margin-bottom: 16px; }
+
+/* ---- Barra superior y botones ---- */
+.barra { box-shadow: 0 2px 6px rgba(0, 0, 0, .15); }
+.pestanas button { border-radius: 6px 6px 0 0; transition: background .15s, color .15s; }
+.pestanas button:hover { background: var(--azul-claro); color: var(--azul); }
+button[type=submit], .acciones button:not(.secundario) { transition: background .15s, transform .05s; }
+button[type=submit]:hover:not(:disabled), .acciones button:not(.secundario):hover:not(:disabled) { background: #2a4a85; }
+button[type=submit]:active, .acciones button:active { transform: translateY(1px); }
+.secundario:hover { background: #d4dff3; }
+/* ---- Tablas ---- */
+tbody tr:nth-child(even) td { background: #f9fafc; }
+tbody tr:hover td { background: var(--azul-claro); }
+th { position: sticky; top: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .3px; }
+td { border-bottom: 1px solid #eceff4; }
+tr.mejor td { background: #f2f7ee; }
+/* ---- Mensajes y estados de pedido ---- */
+.resultado { line-height: 1.5; border-left-width: 5px; }
+.resultado.ok { border-left-color: var(--ok); }
+.resultado.error { border-left-color: var(--error); }
+.pedido { box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+.pedido-cabecera { align-items: center; }
+.etiqueta { font-weight: bold; letter-spacing: .2px; }
+.etiqueta.PendienteEntrega { background: #fff4d6; color: #7a5a00; }
+.etiqueta.Reservado { background: #e3f1fb; color: #0b4f7a; }
+/* ---- Diseño adaptable ---- */
+@media (max-width: 700px) {
+  .barra { flex-direction: column; align-items: flex-start; gap: 4px; padding: 12px 16px; }
+  .pestanas { padding: 8px 12px 0; }
+  .pestanas button { flex: 1 1 45%; text-align: center; }
+  main { margin: 12px auto; padding: 0 10px; }
+  .vista { padding: 14px 12px; }
+  .linea select, .linea input, .fila-form .campo select, .fila-form .campo input,
+  .campo input { width: 100%; min-width: 0; }
+  .resumen .dato { flex: 1 1 100%; }
+}
+/* ---- Pie de página ---- */
+.pie { text-align: center; color: var(--gris); font-size: 12px; padding: 18px 10px 26px; }
