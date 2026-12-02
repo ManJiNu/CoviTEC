@@ -98,3 +98,5 @@ tr.mejor td { background: #f2f7ee; }
   .campo input { width: 100%; min-width: 0; }
   .resumen .dato { flex: 1 1 100%; }
 }
+/* ---- Pie de página ---- */
+.pie { text-align: center; color: var(--gris); font-size: 12px; padding: 18px 10px 26px; }
