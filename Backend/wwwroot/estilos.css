@@ -78,3 +78,12 @@ tbody tr:hover td { background: var(--azul-claro); }
 th { position: sticky; top: 0; font-size: 13px; text-transform: uppercase; letter-spacing: .3px; }
 td { border-bottom: 1px solid #eceff4; }
 tr.mejor td { background: #f2f7ee; }
+/* ---- Mensajes y estados de pedido ---- */
+.resultado { line-height: 1.5; border-left-width: 5px; }
+.resultado.ok { border-left-color: var(--ok); }
+.resultado.error { border-left-color: var(--error); }
+.pedido { box-shadow: 0 1px 3px rgba(0, 0, 0, .06); }
+.pedido-cabecera { align-items: center; }
+.etiqueta { font-weight: bold; letter-spacing: .2px; }
+.etiqueta.PendienteEntrega { background: #fff4d6; color: #7a5a00; }
+.etiqueta.Reservado { background: #e3f1fb; color: #0b4f7a; }
